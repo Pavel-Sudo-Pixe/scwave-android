@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity() {
             mediaPlaybackRequiresUserGesture = false
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             cacheMode = WebSettings.LOAD_DEFAULT
+            defaultTextEncodingName = "utf-8"
             userAgentString = userAgentString + " SCWaveAndroid/1.0"
             useWideViewPort = true
             loadWithOverviewMode = true
@@ -72,7 +73,12 @@ class MainActivity : AppCompatActivity() {
                 view: WebView,
                 request: WebResourceRequest
             ): WebResourceResponse? {
-                return assetLoader.shouldInterceptRequest(request.url)
+                val resp = assetLoader.shouldInterceptRequest(request.url)
+                if (resp != null && request.url.path?.endsWith(".html") == true) {
+                    resp.mimeType = "text/html"
+                    resp.encoding = "utf-8"
+                }
+                return resp
             }
 
             override fun shouldOverrideUrlLoading(
