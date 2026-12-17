@@ -53,7 +53,7 @@ class Bridge(
 
                 if (method in listOf("POST", "PUT", "DELETE")) {
                     conn.doOutput = true
-                    conn.setRequestProperty("Content-Type", "application/json")
+                    conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     val bytes = if (bodyJson != "null" && bodyJson.isNotEmpty())
                         bodyJson.toByteArray(Charsets.UTF_8)
                     else ByteArray(0)
@@ -62,7 +62,7 @@ class Bridge(
 
                 val code = conn.responseCode
                 val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val text = stream?.bufferedReader()?.use(BufferedReader::readText) ?: ""
+                val text = stream?.bufferedReader(Charsets.UTF_8)?.use(BufferedReader::readText) ?: ""
                 deliver(id, code, text)
             } catch (e: Exception) {
                 deliver(id, 0, JSONObject().put("error", e.message ?: "network").toString())
@@ -116,7 +116,7 @@ class Bridge(
             readTimeout = 20_000
             setRequestProperty("User-Agent", "Mozilla/5.0")
         }
-        return conn.inputStream.bufferedReader().use(BufferedReader::readText)
+        return conn.inputStream.bufferedReader(Charsets.UTF_8).use(BufferedReader::readText)
     }
 
     @JavascriptInterface
