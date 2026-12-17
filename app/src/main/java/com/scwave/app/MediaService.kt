@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
@@ -42,7 +43,7 @@ class MediaService : Service() {
         private val artCache = HashMap<String, Bitmap>()
 
         fun updateState(
-            ctx: android.content.Context,
+            ctx: Context,
             t: String,
             a: String,
             url: String,
@@ -58,12 +59,14 @@ class MediaService : Service() {
             liked = l
             playing = p
 
-            val intent = Intent(ctx, MediaService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                ctx.startForegroundService(intent)
-            } else {
-                ctx.startService(intent)
-            }
+            try {
+                val intent = Intent(ctx, MediaService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    ctx.startForegroundService(intent)
+                } else {
+                    ctx.startService(intent)
+                }
+            } catch (_: Exception) {}
 
             if (artChanged) {
                 artUrl = url
