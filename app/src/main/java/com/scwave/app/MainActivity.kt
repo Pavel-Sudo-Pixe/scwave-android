@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -26,11 +27,14 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), BridgeHost {
 
     private lateinit var web: WebView
     private lateinit var bridge: Bridge
+    private lateinit var audioViz: AudioViz
     private var loginMode = false
+
+    @Volatile private var insetPx = intArrayOf(0, 0, 0, 0)
 
     private val appUrl = "https://appassets.androidplatform.net/assets/index.html"
 
@@ -40,33 +44,38 @@ class MainActivity : AppCompatActivity() {
             .build()
     }
 
+    @Suppress("DEPRECATION")
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            ActivityCompat.requestPermissions(
-                this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 101
-            )
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
         }
+
+        requestNeededPermissions()
 
         web = WebView(this)
         web.setBackgroundColor(0xFF0B0620.toInt())
         setContentView(web)
 
-        // Отступы под статус-бар, навигацию, вырез и клавиатуру задаём здесь.
-        // Инсеты потребляем, чтобы CSS env(safe-area-inset-*) не добавил отступ второй раз.
-        ViewCompat.setOnApplyWindowInsetsListener(web) { v, insets ->
+        WindowCompat.getInsetsController(window, web).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+
+        audioViz = AudioViz(web)
+
+        ViewCompat.setOnApplyWindowInsetsListener(web) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
-            WindowInsetsCompat.CONSUMED
+            insetPx = intArrayOf(bars.top, maxOf(bars.bottom, ime.bottom), bars.left, bars.right)
+            pushInsets()
+            insets
         }
 
         web.settings.apply {
@@ -80,8 +89,6 @@ class MainActivity : AppCompatActivity() {
             userAgentString = userAgentString + " SCWaveAndroid/1.0"
             useWideViewPort = true
             loadWithOverviewMode = true
-            // Без этих двух флагов window.open() не вызывает onCreateWindow
-            // и страница плеера подменяется сайтом SoundCloud
             setSupportMultipleWindows(true)
             javaScriptCanOpenWindowsAutomatically = true
         }
@@ -91,7 +98,7 @@ class MainActivity : AppCompatActivity() {
             setAcceptThirdPartyCookies(web, true)
         }
 
-        bridge = Bridge(this, web) { startLogin() }
+        bridge = Bridge(this, web, this)
         web.addJavascriptInterface(bridge, "SCBridge")
 
         web.webViewClient = object : WebViewClientCompat() {
@@ -111,17 +118,18 @@ class MainActivity : AppCompatActivity() {
                 view: WebView,
                 request: WebResourceRequest
             ): Boolean {
-                // Подфреймы (iframe виджета SoundCloud) не трогаем никогда
                 if (!request.isForMainFrame) return false
                 if (loginMode) return false
 
                 val url = request.url.toString()
                 if (url.startsWith("https://appassets.androidplatform.net")) return false
 
-                // Главный фрейм никогда не уходит с плеера на внешние сайты:
-                // открываем их в браузере/приложении SoundCloud
                 openInExternalApp(url)
                 return true
+            }
+
+            override fun onPageFinished(view: WebView, url: String?) {
+                pushInsets()
             }
         }
 
@@ -154,7 +162,6 @@ class MainActivity : AppCompatActivity() {
                     }
 
                     override fun onPageStarted(v: WebView, url: String?, favicon: Bitmap?) {
-                        // about:blank пропускаем: настоящий URL придёт следующим запросом
                         if (url != null && url.startsWith("http")) handle(url)
                     }
                 }
@@ -191,6 +198,65 @@ class MainActivity : AppCompatActivity() {
         web.loadUrl(appUrl)
     }
 
+    private fun requestNeededPermissions() {
+        val need = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            need += Manifest.permission.POST_NOTIFICATIONS
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            need += Manifest.permission.RECORD_AUDIO
+        }
+        if (need.isNotEmpty()) {
+            ActivityCompat.requestPermissions(this, need.toTypedArray(), 101)
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        val idx = permissions.indexOf(Manifest.permission.RECORD_AUDIO)
+        if (idx >= 0 && grantResults.getOrNull(idx) == PackageManager.PERMISSION_GRANTED) {
+            audioViz.retry()
+        }
+    }
+
+    override fun onStartLogin() {
+        startLogin()
+    }
+
+    override fun onViz(on: Boolean) {
+        audioViz.setWanted(on)
+    }
+
+    override fun insets(): String {
+        val d = resources.displayMetrics.density
+        val i = insetPx
+        return "${i[0] / d},${i[1] / d},${i[2] / d},${i[3] / d}"
+    }
+
+    override fun onLightBars(light: Boolean) {
+        runOnUiThread {
+            WindowCompat.getInsetsController(window, web).apply {
+                isAppearanceLightStatusBars = light
+                isAppearanceLightNavigationBars = light
+            }
+        }
+    }
+
+    private fun pushInsets() {
+        if (!::web.isInitialized) return
+        val js = "window.__insets&&window.__insets('${insets()}')"
+        web.post { web.evaluateJavascript(js, null) }
+    }
+
     fun startLogin() {
         loginMode = true
         web.post {
@@ -223,8 +289,20 @@ class MainActivity : AppCompatActivity() {
         web.postDelayed({ pollLogin() }, 1200)
     }
 
+    override fun onResume() {
+        super.onResume()
+        audioViz.setForeground(true)
+        pushInsets()
+    }
+
+    override fun onPause() {
+        audioViz.setForeground(false)
+        super.onPause()
+    }
+
     override fun onDestroy() {
         MediaBus.onCommand = null
+        audioViz.release()
         CookieManager.getInstance().flush()
         web.destroy()
         super.onDestroy()
