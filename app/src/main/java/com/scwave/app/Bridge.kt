@@ -21,6 +21,7 @@ class Bridge(
     @JavascriptInterface
     fun request(id: String, method: String, path: String, paramsJson: String, bodyJson: String) {
         pool.execute {
+            var conn: HttpURLConnection? = null
             try {
                 val params = JSONObject(paramsJson)
                 val base = if (path.startsWith("http")) path else "https://api-v2.soundcloud.com$path"
@@ -41,7 +42,7 @@ class Bridge(
                 }
                 val url = if (q.isEmpty()) base else base + (if (base.contains("?")) "&" else "?") + q
 
-                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                conn = (URL(url).openConnection() as HttpURLConnection).apply {
                     requestMethod = method
                     connectTimeout = 25_000
                     readTimeout = 25_000
@@ -51,12 +52,15 @@ class Bridge(
                     if (auth.isNotEmpty()) setRequestProperty("Authorization", auth)
                 }
 
-                if (method in listOf("POST", "PUT", "DELETE")) {
+                // Тело пишем только для POST/PUT: DELETE с doOutput на части версий Android
+                // бросает ProtocolException
+                if (method == "POST" || method == "PUT") {
                     conn.doOutput = true
                     conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     val bytes = if (bodyJson != "null" && bodyJson.isNotEmpty())
                         bodyJson.toByteArray(Charsets.UTF_8)
                     else ByteArray(0)
+                    conn.setFixedLengthStreamingMode(bytes.size)
                     conn.outputStream.use { it.write(bytes) }
                 }
 
@@ -66,6 +70,8 @@ class Bridge(
                 deliver(id, code, text)
             } catch (e: Exception) {
                 deliver(id, 0, JSONObject().put("error", e.message ?: "network").toString())
+            } finally {
+                conn?.disconnect()
             }
         }
     }
@@ -116,16 +122,18 @@ class Bridge(
             readTimeout = 20_000
             setRequestProperty("User-Agent", "Mozilla/5.0")
         }
-        return conn.inputStream.bufferedReader(Charsets.UTF_8).use(BufferedReader::readText)
+        try {
+            return conn.inputStream.bufferedReader(Charsets.UTF_8).use(BufferedReader::readText)
+        } finally {
+            conn.disconnect()
+        }
     }
 
     @JavascriptInterface
     fun getToken(id: String) {
-        pool.execute {
-            val cookies = CookieManager.getInstance().getCookie("https://soundcloud.com/") ?: ""
-            val tok = Regex("""oauth_token=([^;]+)""").find(cookies)?.groupValues?.get(1) ?: ""
-            deliver(id, 200, JSONObject().put("token", tok).toString())
-        }
+        val cookies = CookieManager.getInstance().getCookie("https://soundcloud.com/") ?: ""
+        val tok = Regex("""oauth_token=([^;]+)""").find(cookies)?.groupValues?.get(1) ?: ""
+        deliver(id, 200, JSONObject().put("token", tok).toString())
     }
 
     @JavascriptInterface
