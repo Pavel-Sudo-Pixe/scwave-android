@@ -16,19 +16,22 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
 object MediaBus {
-    var onCommand: ((String) -> Unit)? = null
+    @Volatile var onCommand: ((String) -> Unit)? = null
 }
 
 class MediaService : Service() {
 
     companion object {
+        private const val TAG = "MediaService"
         private const val CHANNEL_ID = "scwave_media"
         private const val NOTIF_ID = 1001
+        private const val FALLBACK_TITLE = "Моя волна"
 
         @Volatile private var instance: MediaService? = null
         @Volatile private var title = ""
@@ -40,7 +43,12 @@ class MediaService : Service() {
         @Volatile private var artBitmap: Bitmap? = null
 
         private val artPool = Executors.newSingleThreadExecutor()
-        private val artCache = HashMap<String, Bitmap>()
+
+        /* Кэш обложек: ключ всегда https-URL, тот же, что и artUrl */
+        private val artCache = object : LinkedHashMap<String, Bitmap>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?): Boolean =
+                size > 30
+        }
 
         fun updateState(
             ctx: Context,
@@ -51,16 +59,23 @@ class MediaService : Service() {
             l: Boolean,
             p: Boolean
         ) {
-            // ИСПРАВЛЕНИЕ: Используем заглушку вместо прерывания выполнения, чтобы не ломать переключение треков
-            val safeTitle = t.ifEmpty { "Неизвестный трек" }
-            val safeArtist = a.ifEmpty { "Неизвестный исполнитель" }
-            
-            val artChanged = url != artUrl
-            title = safeTitle
-            artist = safeArtist
+            val safeUrl = url.replace("http://", "https://")
+            val artChanged = safeUrl != artUrl
+
+            title = t.ifEmpty { "Неизвестный трек" }
+            artist = a.ifEmpty { "Неизвестный исполнитель" }
             durationMs = dur.toLong()
             liked = l
             playing = p
+
+            if (artChanged) {
+                artUrl = safeUrl
+                artBitmap = null
+                if (safeUrl.isNotEmpty()) {
+                    val cached = synchronized(artCache) { artCache[safeUrl] }
+                    if (cached != null) artBitmap = cached else loadArt(safeUrl)
+                }
+            }
 
             try {
                 val intent = Intent(ctx, MediaService::class.java)
@@ -69,13 +84,10 @@ class MediaService : Service() {
                 } else {
                     ctx.startService(intent)
                 }
-            } catch (_: Exception) {}
-
-            if (artChanged) {
-                artUrl = url
-                artBitmap = if (url.isEmpty()) null else synchronized(artCache) { artCache[url] }
-                if (artBitmap == null && url.isNotEmpty()) loadArt(url)
+            } catch (e: Exception) {
+                Log.w(TAG, "startService failed", e)
             }
+
             instance?.refresh()
         }
 
@@ -88,48 +100,48 @@ class MediaService : Service() {
         private fun loadArt(url: String) {
             artPool.execute {
                 try {
-                    // ИСПРАВЛЕНИЕ: Принудительно используем HTTPS для избежания Cleartext Traffic ошибок
-                    val safeUrl = url.replace("http://", "https://")
-                    
-                    val cached = synchronized(artCache) { artCache[safeUrl] }
-                    if (cached != null) {
-                        artBitmap = cached
-                        instance?.refresh()
-                        return@execute
-                    }
-                    
-                    val conn = (URL(safeUrl).openConnection() as HttpURLConnection).apply {
+                    val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                         connectTimeout = 10_000
                         readTimeout = 10_000
+                        instanceFollowRedirects = true
                         setRequestProperty("User-Agent", "Mozilla/5.0")
-                        setRequestProperty("Referer", "https://soundcloud.com/") // Важно для SoundCloud CDN
+                        setRequestProperty("Referer", "https://soundcloud.com/")
                     }
-                    
-                    val raw = conn.inputStream.use { BitmapFactory.decodeStream(it) } ?: return@execute
+                    if (conn.responseCode != HttpURLConnection.HTTP_OK) {
+                        conn.disconnect()
+                        Log.w(TAG, "art http ${conn.responseCode}: $url")
+                        return@execute
+                    }
+                    val raw = conn.inputStream.use { BitmapFactory.decodeStream(it) }
+                    conn.disconnect()
+                    if (raw == null) return@execute
+
                     val max = 512
                     val scale = minOf(1f, max.toFloat() / maxOf(raw.width, raw.height))
                     val bmp = if (scale < 1f) {
-                        Bitmap.createScaledBitmap(raw, (raw.width * scale).toInt(), (raw.height * scale).toInt(), true)
+                        Bitmap.createScaledBitmap(
+                            raw,
+                            (raw.width * scale).toInt().coerceAtLeast(1),
+                            (raw.height * scale).toInt().coerceAtLeast(1),
+                            true
+                        )
                     } else raw
-                    
-                    synchronized(artCache) {
-                        if (artCache.size > 30) artCache.clear()
-                        artCache[safeUrl] = bmp
-                    }
-                    
-                    if (safeUrl == artUrl) {
+
+                    synchronized(artCache) { artCache[url] = bmp }
+
+                    if (url == artUrl) {
                         artBitmap = bmp
                         instance?.refresh()
                     }
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    Log.w(TAG, "art load failed: $url", e)
                 }
             }
         }
     }
 
     private lateinit var session: MediaSession
-    private var foregroundStarted = false
+    @Volatile private var foregroundStarted = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -159,6 +171,9 @@ class MediaService : Service() {
             "prev" -> MediaBus.onCommand?.invoke("prev")
             "like" -> MediaBus.onCommand?.invoke("like")
         }
+        // Важно: refresh() вызывается всегда, даже без заголовка.
+        // Иначе после перезапуска процесса startForeground не вызывается,
+        // и Android убивает сервис с ForegroundServiceDidNotStartInTimeException.
         refresh()
         return START_NOT_STICKY
     }
@@ -203,17 +218,14 @@ class MediaService : Service() {
         }
     }
 
-    fun refresh() {
-        if (title.isEmpty()) return
+    private fun buildNotification(): Notification {
+        val shownTitle = title.ifEmpty { FALLBACK_TITLE }
+        val shownArtist = artist
+        val isPlaying = playing
+        val isLiked = liked
+        val bitmap = artBitmap
 
-        val md = MediaMetadata.Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-            .putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
-        artBitmap?.let { md.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it) }
-        session.setMetadata(md.build())
-
-        val state = if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED
+        val state = if (isPlaying) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED
         session.setPlaybackState(
             PlaybackState.Builder()
                 .setActions(
@@ -227,14 +239,23 @@ class MediaService : Service() {
                 .build()
         )
 
+        if (title.isNotEmpty()) {
+            val md = MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, shownTitle)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, shownArtist)
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
+            bitmap?.let { md.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it) }
+            session.setMetadata(md.build())
+        }
+
         val prevAct = Notification.Action.Builder(
             Icon.createWithResource(this, android.R.drawable.ic_media_previous),
             "Назад",
             actionIntent("prev", 1)
         ).build()
 
-        val playIcon = if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
-        val playTitle = if (playing) "Пауза" else "Играть"
+        val playIcon = if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
+        val playTitle = if (isPlaying) "Пауза" else "Играть"
         val playAct = Notification.Action.Builder(
             Icon.createWithResource(this, playIcon),
             playTitle,
@@ -247,8 +268,8 @@ class MediaService : Service() {
             actionIntent("next", 3)
         ).build()
 
-        val likeIcon = if (liked) R.drawable.ic_like_filled else R.drawable.ic_like
-        val likeTitle = if (liked) "Убрать лайк" else "Лайк"
+        val likeIcon = if (isLiked) R.drawable.ic_like_filled else R.drawable.ic_like
+        val likeTitle = if (isLiked) "Убрать лайк" else "Лайк"
         val likeAct = Notification.Action.Builder(
             Icon.createWithResource(this, likeIcon),
             likeTitle,
@@ -262,13 +283,13 @@ class MediaService : Service() {
 
         builder
             .setSmallIcon(R.drawable.ic_notif)
-            .setContentTitle(title)
-            .setContentText(artist)
+            .setContentTitle(shownTitle)
+            .setContentText(shownArtist)
             .setContentIntent(openAppIntent())
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
-            .setOngoing(playing)
+            .setOngoing(isPlaying)
             .addAction(prevAct)
             .addAction(playAct)
             .addAction(nextAct)
@@ -278,19 +299,28 @@ class MediaService : Service() {
                     .setMediaSession(session.sessionToken)
                     .setShowActionsInCompactView(0, 1, 2)
             )
-        artBitmap?.let { builder.setLargeIcon(it) }
+        bitmap?.let { builder.setLargeIcon(it) }
 
-        val notif = builder.build()
+        return builder.build()
+    }
 
-        if (!foregroundStarted) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+    /* Потокобезопасно: вызывается из JS-моста и из загрузчика обложек */
+    @Synchronized
+    fun refresh() {
+        val notif = buildNotification()
+        try {
+            if (!foregroundStarted) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+                } else {
+                    startForeground(NOTIF_ID, notif)
+                }
+                foregroundStarted = true
             } else {
-                startForeground(NOTIF_ID, notif)
+                getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notif)
             }
-            foregroundStarted = true
-        } else {
-            getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notif)
+        } catch (e: Exception) {
+            Log.e(TAG, "startForeground/notify failed", e)
         }
     }
 
@@ -302,6 +332,7 @@ class MediaService : Service() {
 
     override fun onDestroy() {
         instance = null
+        foregroundStarted = false
         session.isActive = false
         session.release()
         super.onDestroy()
