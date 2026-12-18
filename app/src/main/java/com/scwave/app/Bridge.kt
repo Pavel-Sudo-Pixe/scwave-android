@@ -11,10 +11,17 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.concurrent.Executors
 
+interface BridgeHost {
+    fun onStartLogin()
+    fun onViz(on: Boolean)
+    fun insets(): String
+    fun onLightBars(light: Boolean)
+}
+
 class Bridge(
     private val ctx: Context,
     private val web: WebView,
-    private val onStartLogin: () -> Unit
+    private val host: BridgeHost
 ) {
     private val pool = Executors.newCachedThreadPool()
 
@@ -52,8 +59,6 @@ class Bridge(
                     if (auth.isNotEmpty()) setRequestProperty("Authorization", auth)
                 }
 
-                // Тело пишем только для POST/PUT: DELETE с doOutput на части версий Android
-                // бросает ProtocolException
                 if (method == "POST" || method == "PUT") {
                     conn.doOutput = true
                     conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -138,7 +143,7 @@ class Bridge(
 
     @JavascriptInterface
     fun startLogin() {
-        onStartLogin.invoke()
+        host.onStartLogin()
     }
 
     @JavascriptInterface
@@ -157,5 +162,18 @@ class Bridge(
         playing: Boolean
     ) {
         MediaService.updateState(ctx, title, artist, artUrl, durationMs, liked, playing)
+    }
+
+    @JavascriptInterface
+    fun setViz(on: Boolean) {
+        host.onViz(on)
+    }
+
+    @JavascriptInterface
+    fun getInsets(): String = host.insets()
+
+    @JavascriptInterface
+    fun setLightBars(light: Boolean) {
+        host.onLightBars(light)
     }
 }
