@@ -11,6 +11,7 @@
 html{font-size:16px;background:var(--bg1,#0b0620);color-scheme:dark;height:100%}
 [data-theme=light]{color-scheme:light}
 ::-webkit-scrollbar{display:none}
+button{line-height:1.25}
 
 :root,[data-theme=neon]{
  --bg1:#0b0620;--bg2:#220b46;--a1:#b44cff;--a2:#ff3d9a;--tx:#fff;--mut:rgba(255,255,255,.72);--shc:8,4,20;
@@ -91,14 +92,15 @@ header{display:flex;justify-content:flex-end;align-items:center;flex:none;paddin
 .tools .ghost{
  height:2.2rem;min-width:2.2rem;padding:0 .7rem;border-radius:999px;border:0;background:none;
  color:var(--tx);display:inline-flex;align-items:center;justify-content:center;
- font:inherit;cursor:pointer;font-size:.82rem;transition:background .2s;gap:.35rem;
+ font:inherit;cursor:pointer;font-size:.82rem;transition:background .2s;gap:.35rem;line-height:1;
 }
 .tools .ghost:active{background:rgba(255,255,255,.22)}
 .tools .ghost svg{width:1.15rem;height:1.15rem;fill:currentColor;display:block;flex:none;pointer-events:none}
 
 #hero{
  flex:1;display:grid;place-items:center;align-content:center;
- gap:clamp(.5rem,2vh,1.2rem);text-align:center;min-height:0;min-width:0;padding:.5rem;
+ gap:clamp(.5rem,2vh,1.2rem);text-align:center;min-height:0;min-width:0;
+ padding:.5rem .5rem 3.4rem;
 }
 #hero>*{animation:rise .7s cubic-bezier(.2,.9,.25,1) both}
 #hero>:nth-child(2){animation-delay:.08s}
@@ -190,57 +192,41 @@ header{display:flex;justify-content:flex-end;align-items:center;flex:none;paddin
  padding:.5rem 1.1rem;font-size:.85rem;min-height:1rem}
 #heroNote:empty{display:none}
 
+@media(max-height:700px){#orb{--orb:clamp(7rem,min(13rem,32vh,56vw),13rem)}.o-t{font-size:1rem}}
 @media(max-height:600px){#heroSub,#heroChips{display:none}}
 @media(max-height:460px){#heroHead,#heroGreet{display:none}}
 
-/* ИСПРАВЛЕНИЕ: Прижимаем управление к низу экрана */
-#player {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  min-width: 0;
-  padding: .4rem 0;
+/* ПЛЕЕР: обложка по центру остатка, управление прижато к низу */
+#player{
+ flex:1;display:flex;flex-direction:column;
+ gap:clamp(.7rem,2vh,1.2rem);min-height:0;min-width:0;padding:.4rem 0;
 }
-#cover {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  width: min(58vw, 34vh, 17rem);
-  aspect-ratio: 1;
-  border-radius: 1.6rem;
-  background: linear-gradient(135deg, var(--a1), var(--a2)) center/cover;
-  border: 1px solid rgba(255,255,255,.45);
-  box-shadow: 0 1.4rem 3.5rem -1rem var(--a1), 0 0 0 5px rgba(255,255,255,.08), inset 0 1px 2px rgba(255,255,255,.6);
-  transition: transform .12s;
+#coverWrap{flex:1;min-height:0;display:grid;place-items:center}
+#cover{
+ width:min(58vw,34vh,17rem);aspect-ratio:1;border-radius:1.6rem;
+ background:linear-gradient(135deg,var(--a1),var(--a2)) center/cover;
+ border:1px solid rgba(255,255,255,.45);
+ box-shadow:0 1.4rem 3.5rem -1rem var(--a1),0 0 0 5px rgba(255,255,255,.08),
+            inset 0 1px 2px rgba(255,255,255,.6);
+ transition:transform .12s;
 }
 body.playing #cover{animation:float 6s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-.4rem)}}
 
-#meta {
-  width: 100%;
-  display: grid;
-  gap: .65rem;
-  padding: 1rem 1.1rem;
-  border-radius: 1.6rem;
-  contain: layout style;
-  flex: none; /* Запрещаем сжатие */
+#meta{
+ flex:none;width:100%;display:grid;gap:.65rem;padding:1rem 1.1rem;border-radius:1.6rem;
+ contain:layout style;
 }
-#title {
-  font-size: clamp(1.05rem, 4.5vw, 1.6rem);
-  line-height: 1.15;
-  font-weight: 700;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+#title{
+ font-size:clamp(1.05rem,4.5vw,1.6rem);line-height:1.15;font-weight:700;
+ overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
 }
-#artist { font-size: .95rem; color: var(--mut); margin-top: .15rem }
-#scLink { color: var(--mut); font-size: .78rem; text-decoration: none; display: inline-block }
-#scLink:active { color: var(--a1) }
+#artist{font-size:.95rem;color:var(--mut);margin-top:.15rem}
+#scLink{color:var(--mut);font-size:.78rem;text-decoration:none;display:inline-block}
+#scLink:active{color:var(--a1)}
 
-.row { display: flex; align-items: center; gap: .55rem }
-.time { font-variant-numeric: tabular-nums; color: var(--mut); font-size: .78rem; min-width: 2.6rem; text-align: center }
+.row{display:flex;align-items:center;gap:.55rem}
+.time{font-variant-numeric:tabular-nums;color:var(--mut);font-size:.78rem;min-width:2.6rem;text-align:center}
 
 input[type=range]{
  -webkit-appearance:none;appearance:none;height:.5rem;border-radius:99px;outline:0;cursor:pointer;
@@ -255,20 +241,14 @@ input[type=range]::-webkit-slider-thumb{
  box-shadow:0 0 .8rem var(--a1),inset 0 -2px 3px rgba(0,0,0,.15);
 }
 
-#controls {
-  display: flex;
-  align-items: center;
-  gap: .4rem;
-  flex-wrap: wrap;
-  justify-content: center;
-  flex: none; /* Запрещаем сжатие */
-  margin-top: auto; /* Дополнительная гарантия прижатия к низу */
+#controls{
+ flex:none;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;justify-content:center;
 }
 .cb{
  width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid var(--gbd);flex:none;
  background:linear-gradient(135deg,var(--g1),var(--g2));color:var(--tx);
  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
- padding:0;font:inherit;position:relative;transition:transform .15s,background .15s;
+ padding:0;font:inherit;position:relative;transition:transform .15s,background .15s;line-height:1;
  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
 }
 .cb:active{transform:scale(.92)}
@@ -314,11 +294,14 @@ input[type=range]::-webkit-slider-thumb{
 
 #sc{position:fixed;left:-9999px;top:0;width:300px;height:120px;border:0;pointer-events:none}
 
+/* ТОСТ: прямоугольник со скруглением, нормальный перенос строк */
 #toast{
- position:fixed;left:50%;bottom:2rem;transform:translate(-50%,2rem);opacity:0;
- background:rgba(30,30,40,.92);color:var(--tx);padding:.7rem 1.2rem;border-radius:999px;
+ position:fixed;left:50%;bottom:calc(1.2rem + env(safe-area-inset-bottom));
+ transform:translate(-50%,1.5rem);opacity:0;
+ background:rgba(30,30,40,.92);color:var(--tx);
+ padding:.7rem 1.1rem;border-radius:1.1rem;line-height:1.35;
  transition:opacity .3s,transform .3s;pointer-events:none;z-index:30;
- max-width:90vw;text-align:center;font-size:.88rem;
+ max-width:86vw;text-align:center;font-size:.88rem;
  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
  border:1px solid rgba(255,255,255,.15);
  box-shadow:0 8px 24px -8px rgba(0,0,0,.6);
@@ -364,9 +347,9 @@ input[type=range]::-webkit-slider-thumb{
 }
 .seg button.on{color:var(--tx);font-weight:600}
 
-.sheet-body{flex:1;min-height:0;overflow:auto;padding:.2rem 0 1.4rem;
- -webkit-mask-image:linear-gradient(#000 calc(100% - 1.4rem),transparent);
- mask-image:linear-gradient(#000 calc(100% - 1.4rem),transparent)}
+.sheet-body{flex:1;min-height:0;overflow:auto;padding:.2rem 0 2.6rem;
+ -webkit-mask-image:linear-gradient(#000 calc(100% - 2rem),transparent);
+ mask-image:linear-gradient(#000 calc(100% - 2rem),transparent)}
 .pane{display:grid;gap:.7rem;align-content:start}
 .card h4{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;
  color:var(--mut);padding:0 .3rem;margin:.5rem 0 -.35rem}
@@ -396,6 +379,7 @@ input[type=range]::-webkit-slider-thumb{
  padding:.45rem .9rem;border-radius:999px;border:1px solid var(--gbd);
  background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
  color:var(--tx);font:inherit;font-size:.8rem;cursor:pointer;transition:.2s;
+ line-height:1.25;text-align:center;
  box-shadow:inset 0 1px 1px rgba(255,255,255,.45);
 }
 .chip:active{transform:scale(.94)}
@@ -446,9 +430,9 @@ input[type=range]::-webkit-slider-thumb{
  align-items:center;border-bottom:1px solid rgba(255,255,255,.1);flex:none;
 }
 .search-bar input{
- flex:1;background:rgba(255,255,255,.1);border:1px solid var(--gbd);
+ flex:1;min-width:0;background:rgba(255,255,255,.1);border:1px solid var(--gbd);
  border-radius:999px;padding:.65rem 1.1rem;color:var(--tx);font:inherit;
- font-size:.95rem;outline:0;min-width:0;
+ font-size:.95rem;outline:0;
  -webkit-user-select:text;user-select:text;
 }
 .search-bar input:focus{border-color:var(--a1);box-shadow:0 0 0 2px rgba(255,255,255,.1)}
@@ -458,7 +442,7 @@ input[type=range]::-webkit-slider-thumb{
  flex:1;overflow:auto;padding:.5rem .7rem;
  padding-bottom:calc(.5rem + env(safe-area-inset-bottom));
 }
-.search-state{padding:1.5rem 1rem;text-align:center;color:var(--mut);font-size:.9rem}
+.search-state{padding:1.5rem 1rem;text-align:center;color:var(--mut);font-size:.9rem;line-height:1.4}
 .search-state:empty{display:none}
 #searchResults{list-style:none;padding:0;display:grid;gap:.2rem}
 #searchResults li{
@@ -481,34 +465,32 @@ input[type=range]::-webkit-slider-thumb{
  color:var(--mut);font-size:.78rem;font-variant-numeric:tabular-nums;flex:none;
 }
 
-/* --- Стили для караоке (текста песни) --- */
-#mLyrics { background: rgba(0,0,0,.85); z-index: 25; }
-#mLyrics .sheet {
-  width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh;
-  border-radius: 0; padding: 0; gap: 0;
-  background: rgba(10, 6, 32, 0.95);
-  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-  animation: none !important; border: 0;
+/* КАРАОКЕ */
+#mLyrics{background:rgba(0,0,0,.85);z-index:25}
+#mLyrics .sheet{
+ width:100vw;max-width:100vw;height:100vh;max-height:100vh;border-radius:0;
+ padding:0;gap:0;background:rgba(10,6,32,.95);
+ -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+ animation:none!important;border:0;
 }
-.lyrics-header {
-  display: flex; align-items: center; padding: .7rem;
-  padding-top: calc(.7rem + env(safe-area-inset-top));
-  border-bottom: 1px solid rgba(255,255,255,.1);
+.lyrics-header{
+ display:flex;align-items:center;gap:.6rem;padding:.7rem;
+ padding-top:calc(.7rem + env(safe-area-inset-top));
+ border-bottom:1px solid rgba(255,255,255,.1);flex:none;
 }
-.lyrics-header h2 { flex: 1; font-size: 1.1rem; text-align: center; }
-#lyricsContainer {
-  flex: 1; overflow-y: auto; padding: 2rem 1.5rem;
-  padding-bottom: calc(2rem + env(safe-area-inset-bottom));
-  display: flex; flex-direction: column; gap: 1.2rem;
-  text-align: center; scroll-behavior: smooth;
+.lyrics-header h2{flex:1;font-size:1.1rem;text-align:center;margin:0}
+#lyricsContainer{
+ flex:1;min-height:0;overflow-y:auto;padding:2rem 1.5rem;
+ padding-bottom:calc(2rem + env(safe-area-inset-bottom));
+ display:flex;flex-direction:column;gap:1.2rem;text-align:center;
 }
-.lyric-line {
-  font-size: 1.3rem; font-weight: 600; color: var(--mut);
-  transition: all 0.3s ease; opacity: 0.5; transform: scale(0.95);
+.lyric-line{
+ font-size:1.3rem;font-weight:600;color:var(--mut);line-height:1.4;
+ transition:all .3s ease;opacity:.5;transform:scale(.95);
 }
-.lyric-line.active {
-  color: var(--tx); opacity: 1; transform: scale(1.1);
-  text-shadow: 0 0 20px var(--a1), 0 0 40px var(--a2);
+.lyric-line.active{
+ color:var(--tx);opacity:1;transform:scale(1.1);
+ text-shadow:0 0 20px var(--a1),0 0 40px var(--a2);
 }
 </style>
 </head>
@@ -556,7 +538,7 @@ input[type=range]::-webkit-slider-thumb{
  </div>
 
  <div id="player" hidden>
-  <div id="cover"></div>
+  <div id="coverWrap"><div id="cover"></div></div>
   <div id="meta" class="glass">
    <div id="title"></div>
    <div id="artist"></div>
@@ -571,9 +553,7 @@ input[type=range]::-webkit-slider-thumb{
    <button id="bPrev" class="cb" title="Назад"></button>
    <button id="bPlay" class="cb" title="Играть/Пауза"></button>
    <button id="bNext" class="cb" title="Дальше"></button>
-   <button id="bLyrics" class="cb" title="Текст песни">
-    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM6 20V4h5v7h7v9H6z"/></svg>
-   </button>
+   <button id="bLyrics" class="cb" title="Текст песни"></button>
    <button id="bLike" class="cb" title="Лайк"></button>
    <div class="vol">
     <button id="bMute" class="cb" title="Громкость"></button>
@@ -583,11 +563,11 @@ input[type=range]::-webkit-slider-thumb{
  </div>
 </div>
 
-<ul id="queue" class="glass" hidden>
+<div id="queue" class="glass" hidden>
  <h3>Очередь воспроизведения</h3>
  <ul id="list"></ul>
- <button id="bWave" class="chip" style="margin-top:.5rem;width:100%;text-align:center">Обновить волну</button>
-</ul>
+ <button id="bWave" class="chip" style="margin-top:.5rem;width:100%" hidden>Обновить волну</button>
+</div>
 
 <iframe id="sc"></iframe>
 <div id="toast"></div>
@@ -663,14 +643,11 @@ input[type=range]::-webkit-slider-thumb{
        <input type="range" id="rPan" min="0" max="100" value="25">
       </div>
       <div class="it">
-       <label class="switch">
-        <input type="checkbox" id="cGlassOff">
-        <span></span>
-       </label>
-       <div style="flex:1">
-        <div class="top"><span>Отключить стекло</span></div>
-        <small>Ускоряет работу на слабых устройствах</small>
+       <div class="top">
+        <span>Отключить стекло</span>
+        <label class="switch"><input type="checkbox" id="cGlassOff"><span></span></label>
        </div>
+       <small>Ускоряет работу на слабых устройствах</small>
       </div>
      </div>
     </div>
@@ -680,18 +657,18 @@ input[type=range]::-webkit-slider-thumb{
      <h4>Способ подключения</h4>
      <div class="grp">
       <div class="it">
-       <button id="bLogin" class="chip" style="width:100%;text-align:center;font-size:1rem;padding:.8rem">
+       <button id="bLogin" class="chip" style="width:100%;font-size:.92rem;padding:.75rem .8rem">
         Войти через SoundCloud (полный доступ)
        </button>
-       <small class="hint">Откроется браузер. После входа приложение автоматически вернётся сюда и сохранит сессию.</small>
+       <small class="hint">Откроется окно входа. После входа приложение автоматически вернётся сюда и сохранит сессию.</small>
       </div>
       <div class="it">
        <div class="top"><span>Или введите ссылку на профиль</span></div>
        <div style="display:flex;gap:.5rem;margin-top:.5rem">
-        <input type="text" id="inUser" placeholder="https://soundcloud.com/username">
-        <button id="bUser" class="chip">OK</button>
+        <input type="text" id="inUser" placeholder="https://soundcloud.com/username" style="flex:1;min-width:0">
+        <button id="bUser" class="chip" style="flex:none">OK</button>
        </div>
-       <small class="hint">Только чтение. Позволяет строить волну на основе ваших публичных лайков.</small>
+       <small class="hint">Только чтение: волна строится по публичным лайкам профиля.</small>
       </div>
      </div>
      <div class="card" style="margin-top:1rem">
@@ -702,7 +679,7 @@ input[type=range]::-webkit-slider-thumb{
         <small id="cfgMsg"></small>
        </div>
        <div class="it">
-        <button id="bLogout" class="chip" style="width:100%;text-align:center;color:#ff4d79">
+        <button id="bLogout" class="chip" style="width:100%;color:#ff4d79;margin-bottom:.3rem">
          Выйти и очистить данные
         </button>
        </div>
@@ -727,20 +704,17 @@ input[type=range]::-webkit-slider-thumb{
  </div>
 </div>
 
-<!-- Модальное окно караоке -->
 <div id="mLyrics" class="modal" hidden>
-  <div class="sheet">
-    <div class="lyrics-header">
-      <button id="bLyricsClose" class="cb" style="width:2.4rem;height:2.4rem">
-        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-      </button>
-      <h2>Текст песни</h2>
-      <div style="width:2.4rem"></div>
-    </div>
-    <div id="lyricsContainer">
-      <div class="search-state">Загрузка текста...</div>
-    </div>
+ <div class="sheet">
+  <div class="lyrics-header">
+   <button id="bLyricsClose" class="cb" style="width:2.4rem;height:2.4rem"></button>
+   <h2>Текст песни</h2>
+   <div style="width:2.4rem"></div>
   </div>
+  <div id="lyricsContainer">
+   <div class="search-state">Загрузка текста...</div>
+  </div>
+ </div>
 </div>
 
 <script src="https://w.soundcloud.com/player/api.js"></script>
@@ -755,7 +729,7 @@ const E = (tag, cls = '', text = '') => {
 };
 
 const store = {
- get: (k, def) => { try { return JSON.parse(localStorage.getItem('scw_' + k)) ?? def; } catch { return def; } },
+ get: (k, def) => { try { const v = JSON.parse(localStorage.getItem('scw_' + k)); return v === null || v === undefined ? def : v; } catch { return def; } },
  set: (k, v) => localStorage.setItem('scw_' + k, JSON.stringify(v)),
  del: (k) => localStorage.removeItem('scw_' + k)
 };
@@ -792,13 +766,14 @@ const THEMES = [
  ['light','Свет','#dfe2f4','#6a5cff','#ff5c9a']
 ];
 const GLASS_PRESETS = [
- ['default','Стандарт', {dim:35,bgb:60,glass:10,sat:160,spec:85,pan:25,glassOff:false}],
- ['strong','Глубокое', {dim:50,bgb:80,glass:20,sat:180,spec:95,pan:35,glassOff:false}],
- ['light','Лёгкое', {dim:15,bgb:30,glass:6,sat:120,spec:60,pan:15,glassOff:false}],
- ['flat','Плоское', {dim:80,bgb:0,glass:0,sat:100,spec:0,pan:0,glassOff:true}]
+ ['default','Стандарт',{dim:35,bgb:60,glass:10,sat:160,spec:85,pan:25,glassOff:false}],
+ ['strong','Глубокое',{dim:50,bgb:80,glass:20,sat:180,spec:95,pan:35,glassOff:false}],
+ ['lightg','Лёгкое',{dim:15,bgb:30,glass:6,sat:120,spec:60,pan:15,glassOff:false}],
+ ['flat','Плоское',{dim:80,bgb:0,glass:0,sat:100,spec:0,pan:0,glassOff:true}]
 ];
 
-const ic = {
+/* ИКОНКИ: ic — функция */
+const ICONS = {
  play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
  pause: '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>',
  prev: '<svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>',
@@ -810,8 +785,10 @@ const ic = {
  search: '<svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>',
  close: '<svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
  vol: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>',
- mute: '<svg viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73 4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>'
+ mute: '<svg viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73 4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>',
+ lyrics: '<svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>'
 };
+const ic = n => ICONS[n] || '';
 
 const fmtTime = s => {
  if (!isFinite(s) || s < 0) return '0:00';
@@ -828,7 +805,6 @@ const toast = (msg, err = false) => {
  t._t = setTimeout(() => t.className = '', 3500);
 };
 
-// ИСПРАВЛЕНИЕ: Принудительный HTTPS и корректная замена размеров для SoundCloud
 function artUrl(t, size) {
  if (!t || !t.art) return '';
  let url = t.art;
@@ -841,50 +817,65 @@ function normKey(s) {
  return (s || '').toLowerCase().replace(/[^a-zа-яё0-9]/g, '');
 }
 
-async function scReq(method, path, params = {}, body = null) {
- return new Promise((resolve, reject) => {
-  const id = 'r' + Math.random().toString(36).slice(2);
-  const p = { ...params };
-  if (CFG.client_id) p.client_id = CFG.client_id;
-  if (CFG.token) p.Authorization = 'OAuth ' + CFG.token;
-  
-  window.__bridgeResult = (rid, data) => {
-   if (rid !== id) return;
-   if (data.status >= 200 && data.status < 300) {
-    try { resolve(JSON.parse(data.body)); } catch { resolve(data.body); }
-   } else {
-    reject(new Error(`HTTP ${data.status}: ${data.body}`));
-   }
-  };
-  bridge.request(id, method, path, JSON.stringify(p), body ? JSON.stringify(body) : 'null');
+/* МОСТ: карта ожидающих ответов */
+const PENDING = new Map();
+let reqSeq = 0;
+const nid = p => p + (++reqSeq) + '_' + Date.now().toString(36);
+
+window.__bridgeResult = (id, data) => {
+ const cb = PENDING.get(id);
+ if (!cb) return;
+ PENDING.delete(id);
+ cb(data);
+};
+
+function bridgeCall(timeout = 30000) {
+ const id = nid('b');
+ const pr = new Promise((resolve, reject) => {
+  const timer = setTimeout(() => {
+   if (PENDING.has(id)) { PENDING.delete(id); reject(new Error('Таймаут запроса')); }
+  }, timeout);
+  PENDING.set(id, data => { clearTimeout(timer); resolve(data); });
+ });
+ return { id, pr };
+}
+
+function scReq(method, path, params = {}, body = null) {
+ const { id, pr } = bridgeCall();
+ const p = { ...params };
+ if (CFG.client_id) p.client_id = CFG.client_id;
+ if (CFG.token) p.Authorization = 'OAuth ' + CFG.token;
+ bridge.request(id, method, path, JSON.stringify(p), body ? JSON.stringify(body) : 'null');
+ return pr.then(data => {
+  if (data.status >= 200 && data.status < 300) {
+   try { return JSON.parse(data.body); } catch { return data.body; }
+  }
+  throw new Error('HTTP ' + data.status);
  });
 }
 
-async function ensureClientId() {
- if (CFG.client_id) return CFG.client_id;
- return new Promise((resolve, reject) => {
-  const id = 'cid' + Math.random().toString(36).slice(2);
-  window.__bridgeResult = (rid, data) => {
-   if (rid !== id) return;
-   try {
-    const res = JSON.parse(data.body);
-    if (res.client_id) {
-     CFG.client_id = res.client_id;
-     store.set('cfg', CFG);
-     resolve(res.client_id);
-    } else reject(new Error('CID not found'));
-   } catch { reject(new Error('Parse error')); }
-  };
-  bridge.fetchClientId(id);
+function ensureClientId() {
+ if (CFG.client_id) return Promise.resolve(CFG.client_id);
+ const { id, pr } = bridgeCall(45000);
+ bridge.fetchClientId(id);
+ return pr.then(data => {
+  const res = JSON.parse(data.body);
+  if (!res.client_id) throw new Error('client_id не найден');
+  CFG.client_id = res.client_id;
+  store.set('cfg', CFG);
+  return res.client_id;
  });
+}
+
+function fetchToken() {
+ const { id, pr } = bridgeCall(10000);
+ bridge.getToken(id);
+ return pr.then(data => JSON.parse(data.body));
 }
 
 async function scMe() {
  if (CFG.token) return scReq('GET', '/me');
- if (CFG.user) {
-  const url = CFG.user.replace('https://soundcloud.com/', '');
-  return scReq('GET', '/resolve', { url: 'https://soundcloud.com/' + url });
- }
+ if (CFG.user) return scReq('GET', '/resolve', { url: CFG.user });
  throw new Error('Нет данных для авторизации');
 }
 
@@ -922,17 +913,11 @@ function syncMedia() {
 
 window.__mediaSync = syncMedia;
 window.__mediaCommand = (cmd) => {
- if (cmd === 'play') {
-  if (WIDGET && !PLAYING) WIDGET.play();
- } else if (cmd === 'pause') {
-  if (WIDGET && PLAYING) WIDGET.pause();
- } else if (cmd === 'next') {
-  nextTrack();
- } else if (cmd === 'prev') {
-  prevTrack();
- } else if (cmd === 'like') {
-  toggleLike();
- }
+ if (cmd === 'play') { if (WIDGET && !PLAYING) WIDGET.play(); }
+ else if (cmd === 'pause') { if (WIDGET && PLAYING) WIDGET.pause(); }
+ else if (cmd === 'next') nextTrack();
+ else if (cmd === 'prev') prevTrack();
+ else if (cmd === 'like') toggleLike();
 };
 
 function applyPrefs() {
@@ -998,11 +983,7 @@ function stopViz() { if (vizRAF) cancelAnimationFrame(vizRAF); vizRAF = null; }
 function updateViz() {
  const cv = $('#viz');
  if (!vizCtx) vizCtx = cv.getContext('2d');
- if (PREFS.viz === 'off') {
-  cv.style.display = 'none';
-  stopViz();
-  return;
- }
+ if (PREFS.viz === 'off') { cv.style.display = 'none'; stopViz(); return; }
  cv.style.display = 'block';
  readVizColors();
  resizeViz();
@@ -1113,7 +1094,6 @@ function drawRing(c, W, H, t) {
   const ang = (k / NS) * Math.PI * 2;
   dist[k] = rrDist(Math.cos(ang), Math.sin(ang), a.hw, a.hh, a.r);
  }
-
  c.lineJoin = 'round';
  c.beginPath();
  for (let k = 0; k <= NS; k++) {
@@ -1127,7 +1107,6 @@ function drawRing(c, W, H, t) {
  c.globalAlpha = .35 + vizBeat * .4;
  c.lineWidth = 1.5 + vizBeat * 2.5;
  c.stroke();
-
  c.lineCap = 'round';
  c.lineWidth = Math.max(2.5, m * .035);
  for (let i = 0; i < NB; i++) {
@@ -1252,7 +1231,6 @@ function updateNow() {
  $('#title').textContent = t.title;
  $('#artist').textContent = t.artist;
  $('#scLink').href = t.url;
- // ИСПРАВЛЕНИЕ: Гарантированное обновление обложки при смене трека
  $('#cover').style.backgroundImage = t.art ? `url("${artUrl(t, 500)}")` : '';
  $('#tTot').textContent = fmtTime(t.dur / 1000);
  $('#bLike').innerHTML = LIKED.has(t.id) ? ic('heartOn') : ic('heart');
@@ -1314,14 +1292,14 @@ async function playCurrent() {
     syncMedia();
    }
   });
+  setTimeout(syncMedia, 800);
  } catch (e) { toast('Не удалось запустить: ' + e.message, true); }
 }
 
 function nextTrack() {
- stopLyricsSync(); // Остановить синхронизацию текста при смене трека
+ stopLyricsSync();
  if (IDX + 1 < QUEUE.length) { IDX++; playCurrent(); }
- else { buildWave(); }
- // Если окно текста открыто, перезагрузить текст для нового трека
+ else { buildWave(); return; }
  if (!$('#mLyrics').hidden) fetchAndShowLyrics();
 }
 
@@ -1367,6 +1345,7 @@ async function buildWave() {
 
  try {
   if (!CFG.token && !CFG.user) throw new Error('Сначала войди в аккаунт или подключи профиль');
+  await ensureClientId();
   const me = await scMe();
   const uid = me.id;
   const scLikesRaw = await scLikes(uid);
@@ -1428,7 +1407,7 @@ async function checkLoginAfterReload() {
  if (!localStorage.getItem('loginPending')) return;
  localStorage.removeItem('loginPending');
  try {
-  const tok = (await bridge.getToken()).token;
+  const tok = (await fetchToken()).token;
   if (!tok) { toast('Вход не завершён', true); return; }
   const cid = await ensureClientId();
   CFG.client_id = cid;
@@ -1525,6 +1504,7 @@ async function doSearch(q) {
  state.textContent = 'Ищу…';
  res.innerHTML = '';
  try {
+  await ensureClientId();
   const items = await scSearch(q, 30);
   if (seq !== searchSeq) return;
   if (!items.length) {
@@ -1536,7 +1516,7 @@ async function doSearch(q) {
    if (!t || !t.id) return;
    const li = E('li');
    const cov = E('div', 'cov');
-   const art = (t.artwork_url || (t.user && t.user.avatar_url) || '').replace('-large', '-t200');
+   const art = artUrl({ art: t.artwork_url || (t.user && t.user.avatar_url) || '' }, 200);
    if (art) cov.style.backgroundImage = `url("${art}")`;
    const info = E('div', 'info');
    info.append(
@@ -1554,10 +1534,8 @@ async function doSearch(q) {
      art: t.artwork_url || (t.user && t.user.avatar_url) || '',
      dur: t.duration || 0,
     };
-    if (!QUEUE.length) {
-     QUEUE = [track];
-     IDX = 0;
-    } else {
+    if (!QUEUE.length) { QUEUE = [track]; IDX = 0; }
+    else {
      const insertAt = Math.max(0, IDX) + 1;
      QUEUE.splice(insertAt, 0, track);
      IDX = insertAt;
@@ -1649,14 +1627,13 @@ function bindSlider(sel, apply, vsel, unit) {
  });
 }
 
-// --- ЛОГИКА КАРАОКЕ ---
+/* КАРАОКЕ */
 let LYRICS_DATA = [];
 let LYRICS_TIMER = null;
 
 async function fetchAndShowLyrics() {
  const t = QUEUE[IDX];
  if (!t) return;
- toast('Ищу текст...');
  const container = $('#lyricsContainer');
  container.innerHTML = '<div class="search-state">Загрузка...</div>';
  $('#mLyrics').hidden = false;
@@ -1666,11 +1643,11 @@ async function fetchAndShowLyrics() {
   const res = await fetch(url);
   if (!res.ok) throw new Error('Текст не найден');
   const data = await res.json();
-  
   LYRICS_DATA = parseLRC(data.syncedLyrics || data.plainLyrics);
   renderLyrics();
   startLyricsSync();
  } catch (e) {
+  LYRICS_DATA = [];
   container.innerHTML = `<div class="search-state">Текст не найден или недоступен<br><small>${e.message}</small></div>`;
  }
 }
@@ -1690,7 +1667,7 @@ function parseLRC(text) {
    const txt = match[4].trim();
    if (txt) parsed.push({ time, text: txt });
   } else if (line.trim()) {
-   const lastTime = parsed.length > 0 ? parsed[parsed.length-1].time + 3 : 0;
+   const lastTime = parsed.length > 0 ? parsed[parsed.length - 1].time + 3 : 0;
    parsed.push({ time: lastTime, text: line.trim() });
   }
  }
@@ -1707,7 +1684,6 @@ function renderLyrics() {
  LYRICS_DATA.forEach((line, i) => {
   const div = E('div', 'lyric-line');
   div.textContent = line.text;
-  div.dataset.time = line.time;
   div.dataset.index = i;
   container.appendChild(div);
  });
@@ -1716,43 +1692,40 @@ function renderLyrics() {
 function startLyricsSync() {
  stopLyricsSync();
  LYRICS_TIMER = setInterval(() => {
-  if (!WIDGET || !PLAYING) return;
-  WIDGET.getPosition(pos => {
-   highlightLyric(pos / 1000);
-  });
+  if (!WIDGET || !PLAYING || !LYRICS_DATA.length) return;
+  try {
+   WIDGET.getPosition(pos => highlightLyric(pos / 1000));
+  } catch (e) {}
  }, 200);
 }
 
 function stopLyricsSync() {
- if (LYRICS_TIMER) {
-  clearInterval(LYRICS_TIMER);
-  LYRICS_TIMER = null;
- }
+ if (LYRICS_TIMER) { clearInterval(LYRICS_TIMER); LYRICS_TIMER = null; }
 }
 
 function highlightLyric(time) {
  let activeIndex = -1;
  for (let i = 0; i < LYRICS_DATA.length; i++) {
-  if (time >= LYRICS_DATA[i].time) {
-   activeIndex = i;
-  } else {
-   break;
-  }
+  if (time >= LYRICS_DATA[i].time) activeIndex = i;
+  else break;
  }
- 
- const container = $('#lyricsContainer');
- const lines = container.querySelectorAll('.lyric-line');
+ const lines = $$('#lyricsContainer .lyric-line');
  lines.forEach((line, i) => {
   if (i === activeIndex) {
-   line.classList.add('active');
-   // Плавная прокрутка к активной строке
-   line.scrollIntoView({ behavior: 'smooth', block: 'center' });
+   if (!line.classList.contains('active')) {
+    line.classList.add('active');
+    line.scrollIntoView({ behavior: 'smooth', block: 'center' });
+   }
   } else {
    line.classList.remove('active');
   }
  });
 }
-// ----------------------
+
+function closeLyrics() {
+ $('#mLyrics').hidden = true;
+ stopLyricsSync();
+}
 
 function bindEvents() {
  $('#bSet').innerHTML = ic('gear');
@@ -1765,6 +1738,8 @@ function bindEvents() {
  $('#bNext').innerHTML = ic('next');
  $('#bMute').innerHTML = ic('vol');
  $('#bLike').innerHTML = ic('heart');
+ $('#bLyrics').innerHTML = ic('lyrics');
+ $('#bLyricsClose').innerHTML = ic('close');
  $('.o-play').innerHTML = ic('play');
 
  $('#orb').onclick = () => buildWave();
@@ -1901,18 +1876,9 @@ function bindEvents() {
  $('#bLogout').onclick = doLogout;
  $('#bUser').onclick = connectByProfile;
 
- // Привязка кнопок караоке
  $('#bLyrics').onclick = fetchAndShowLyrics;
- $('#bLyricsClose').onclick = () => {
-  $('#mLyrics').hidden = true;
-  stopLyricsSync();
- };
- $('#mLyrics').onclick = e => { 
-  if (e.target.id === 'mLyrics') {
-   $('#mLyrics').hidden = true;
-   stopLyricsSync();
-  }
- };
+ $('#bLyricsClose').onclick = closeLyrics;
+ $('#mLyrics').onclick = e => { if (e.target.id === 'mLyrics') closeLyrics(); };
 }
 
 async function init() {
