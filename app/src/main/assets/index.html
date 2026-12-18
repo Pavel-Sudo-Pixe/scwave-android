@@ -826,7 +826,15 @@ function normKey(s) {
  return (s || '').toLowerCase().replace(/[^a-zа-яё0-9]/g, '');
 }
 
-/* МОСТ: карта ожидающих ответов */
+/* МОСТ: Android регистрирует интерфейс как window.SCBridge (см. MainActivity.addJavascriptInterface).
+   Делаем из него алиас bridge; вне WebView — заглушка, чтобы не падало с "bridge is not defined". */
+const bridge = (typeof window.SCBridge !== 'undefined') ? window.SCBridge : {
+ request: () => {}, fetchClientId: () => {}, getToken: () => {},
+ startLogin: () => toast('Мост недоступен: откройте приложение на Android', true),
+ clearCookies: () => {}, updateMedia: () => {}
+};
+
+/* карта ожидающих ответов */
 const PENDING = new Map();
 let reqSeq = 0;
 const nid = p => p + (++reqSeq) + '_' + Date.now().toString(36);
