@@ -981,41 +981,58 @@ function paintStars() {
 }
 
 let vizCtx = null, vizT = 0, vizRAF = null, particles = null;
+let vizA1 = '#b44cff', vizA2 = '#ff3d9a';
+let vizW = 0, vizH = 0, vizDpr = 0;
+const VIZ_N = 64;
+const vizLvl = new Float32Array(VIZ_N);
+let vizBeat = 0, vizEnergy = 0;
+
+function readVizColors() {
+ const st = getComputedStyle(document.documentElement);
+ vizA1 = st.getPropertyValue('--a1').trim() || '#b44cff';
+ vizA2 = st.getPropertyValue('--a2').trim() || '#ff3d9a';
+}
+
+function startViz() { if (!vizRAF && !document.hidden) vizRAF = requestAnimationFrame(vizLoop); }
+function stopViz() { if (vizRAF) cancelAnimationFrame(vizRAF); vizRAF = null; }
 
 function updateViz() {
  const cv = $('#viz');
  if (!vizCtx) vizCtx = cv.getContext('2d');
  if (PREFS.viz === 'off') {
   cv.style.display = 'none';
-  cancelAnimationFrame(vizRAF);
-  vizRAF = null;
+  stopViz();
   return;
  }
  cv.style.display = 'block';
+ readVizColors();
  resizeViz();
  if (PREFS.viz === 'particles' && !particles) initParticles();
- if (!vizRAF) vizRAF = requestAnimationFrame(vizLoop);
+ startViz();
 }
 
 function resizeViz() {
+ if (!vizCtx) return;
  const cv = $('#viz');
  const dpr = Math.min(2, window.devicePixelRatio || 1);
- cv.width = innerWidth * dpr;
- cv.height = innerHeight * dpr;
+ if (vizW === innerWidth && vizH === innerHeight && vizDpr === dpr) return;
+ vizW = innerWidth; vizH = innerHeight; vizDpr = dpr;
+ cv.width = Math.round(innerWidth * dpr);
+ cv.height = Math.round(innerHeight * dpr);
  cv.style.width = innerWidth + 'px';
  cv.style.height = innerHeight + 'px';
- if (vizCtx) vizCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+ vizCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
 function initParticles() {
  particles = [];
- for (let i = 0; i < 50; i++) {
+ for (let i = 0; i < 70; i++) {
   particles.push({
    x: Math.random() * innerWidth,
    y: Math.random() * innerHeight,
-   vx: (Math.random() - .5) * 30,
-   vy: (Math.random() - .5) * 30,
-   r: 1 + Math.random() * 2.5,
+   vx: (Math.random() - .5) * 40,
+   vy: (Math.random() - .5) * 40,
+   r: 1.5 + Math.random() * 3,
    hue: Math.random(),
   });
  }
@@ -1025,13 +1042,176 @@ window.addEventListener('resize', () => {
  resizeViz();
  if (PREFS.viz === 'particles') { particles = null; initParticles(); }
 });
+document.addEventListener('visibilitychange', () => {
+ if (document.hidden) stopViz();
+ else if (PREFS.viz !== 'off') startViz();
+});
 
 function vizLoop(ts) {
- if (ts - vizT < 33) { vizRAF = requestAnimationFrame(vizLoop); return; }
+ vizRAF = requestAnimationFrame(vizLoop);
+ if (ts - vizT < 30) return;
  const dt = Math.min(.1, (ts - vizT) / 1000);
  vizT = ts;
  drawViz(ts, dt);
- vizRAF = requestAnimationFrame(vizLoop);
+}
+
+/* Звук из плеера SoundCloud (iframe) недоступен для анализа,
+   поэтому уровни — стилизованный «ритм»: удары, лёгкая случайность, плавное затухание. */
+function updateLevels(t, dt) {
+ const bpm = 112;
+ const ph = (t * bpm / 60) % 1;
+ const kick = PLAYING ? Math.exp(-ph * 5) : 0;
+ const snare = PLAYING ? Math.exp(-((ph + .5) % 1) * 7) * .6 : 0;
+ vizBeat += (kick - vizBeat) * Math.min(1, dt * 18);
+ let sum = 0;
+ for (let i = 0; i < VIZ_N; i++) {
+  const x = i / (VIZ_N - 1);
+  const low = kick * Math.exp(-x * 4);
+  const mid = snare * Math.exp(-Math.pow((x - .45) * 3, 2));
+  const wob = .5 + .5 * Math.sin(t * (2.1 + x * 3) + i * 1.7) * Math.sin(t * 1.3 + i * .6);
+  const body = (.18 + .22 * wob) * (1 - x * .5);
+  const target = PLAYING ? Math.min(1, body + low * .75 + mid) : .06 + .04 * wob;
+  vizLvl[i] += (target - vizLvl[i]) * Math.min(1, dt * (target > vizLvl[i] ? 22 : 7));
+  sum += vizLvl[i];
+ }
+ vizEnergy = sum / VIZ_N;
+}
+
+/* Расстояние от центра до границы скруглённого прямоугольника вдоль луча (dx,dy). */
+function rrDist(dx, dy, hw, hh, r) {
+ const bx = hw - r, by = hh - r;
+ let lo = 0, hi = Math.max(hw, hh) * 2 + 10;
+ for (let k = 0; k < 18; k++) {
+  const m = (lo + hi) / 2;
+  const qx = Math.abs(dx * m) - bx, qy = Math.abs(dy * m) - by;
+  const sd = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+  if (sd > 0) hi = m; else lo = m;
+ }
+ return lo;
+}
+
+/* Где рисовать кольцо: вокруг обложки (плеер) или шара (стартовый экран). */
+function vizAnchor() {
+ const pl = $('#player');
+ const el = (pl && !pl.hidden) ? $('#cover') : $('#orb');
+ if (!el) return null;
+ const b = el.getBoundingClientRect();
+ if (!b.width || !b.height) return null;
+ const hw = b.width / 2, hh = b.height / 2, m = Math.min(hw, hh);
+ const br = getComputedStyle(el).borderTopLeftRadius || '0px';
+ let r = br.indexOf('%') >= 0 ? m * parseFloat(br) / 50 : parseFloat(br);
+ if (!isFinite(r)) r = m * .2;
+ return { cx: b.left + hw, cy: b.top + hh, hw, hh, r: Math.max(0, Math.min(r, m)) };
+}
+
+function drawRing(c, W, H, t) {
+ let a = vizAnchor();
+ if (!a) {
+  const m = Math.min(W, H) * .2;
+  a = { cx: W / 2, cy: H / 2, hw: m, hh: m, r: m };
+ }
+ const m = Math.min(a.hw, a.hh);
+ const NB = 72, NS = NB * 2;
+ const gap = m * .12 + 6, maxLen = m * .55;
+ const dist = new Float32Array(NS);
+ for (let k = 0; k < NS; k++) {
+  const ang = (k / NS) * Math.PI * 2;
+  dist[k] = rrDist(Math.cos(ang), Math.sin(ang), a.hw, a.hh, a.r);
+ }
+
+ // тонкий контур, повторяющий форму обложки, пульсирует в такт
+ c.lineJoin = 'round';
+ c.beginPath();
+ for (let k = 0; k <= NS; k++) {
+  const kk = k % NS, ang = (kk / NS) * Math.PI * 2;
+  const d = dist[kk] + gap * .55;
+  const x = a.cx + Math.cos(ang) * d, y = a.cy + Math.sin(ang) * d;
+  if (k === 0) c.moveTo(x, y); else c.lineTo(x, y);
+ }
+ c.closePath();
+ c.strokeStyle = vizA1;
+ c.globalAlpha = .35 + vizBeat * .4;
+ c.lineWidth = 1.5 + vizBeat * 2.5;
+ c.stroke();
+
+ // лучи
+ c.lineCap = 'round';
+ c.lineWidth = Math.max(2.5, m * .035);
+ for (let i = 0; i < NB; i++) {
+  const k = i * 2, ang = (k / NS) * Math.PI * 2;
+  const dx = Math.cos(ang), dy = Math.sin(ang);
+  const u = (((ang + Math.PI / 2) / (Math.PI * 2)) % 1 + 1) % 1;
+  const mm = u < .5 ? u * 2 : (1 - u) * 2;
+  const lv = vizLvl[Math.round(mm * (VIZ_N - 1))];
+  const s = dist[k] + gap, e = s + 4 + lv * maxLen;
+  c.beginPath();
+  c.moveTo(a.cx + dx * s, a.cy + dy * s);
+  c.lineTo(a.cx + dx * e, a.cy + dy * e);
+  c.strokeStyle = vizA1; c.globalAlpha = (1 - mm) * .95; c.stroke();
+  c.strokeStyle = vizA2; c.globalAlpha = mm * .95; c.stroke();
+ }
+ c.globalAlpha = 1;
+}
+
+function drawBars(c, W, H) {
+ const n = 40, bw = W / n, maxH = H * .24;
+ const g = c.createLinearGradient(0, H - maxH, 0, H);
+ g.addColorStop(0, vizA2);
+ g.addColorStop(1, vizA1);
+ c.fillStyle = g;
+ c.globalAlpha = .6;
+ for (let i = 0; i < n; i++) {
+  const mm = Math.abs(i / (n - 1) * 2 - 1);
+  const lv = vizLvl[Math.round(mm * (VIZ_N - 1) * .85)];
+  const h = 6 + lv * maxH;
+  const x = i * bw + bw * .15, w = bw * .7;
+  c.beginPath();
+  if (c.roundRect) c.roundRect(x, H - h, w, h + 6, Math.min(8, w / 2));
+  else c.rect(x, H - h, w, h + 6);
+  c.fill();
+ }
+ c.globalAlpha = 1;
+}
+
+function drawWave(c, W, H, t) {
+ const amp = H * .03 + H * .09 * (vizEnergy * 1.4 + vizBeat * .6);
+ for (let k = 0; k < 3; k++) {
+  const base = H * .74 + k * H * .035;
+  c.beginPath();
+  c.moveTo(0, H);
+  for (let x = 0; x <= W; x += 8) {
+   const y = base
+    + Math.sin(x * .012 * (1 + k * .4) + t * (1.2 + k * .5)) * amp * (1 - k * .2)
+    + Math.sin(x * .005 - t * .8 + k) * amp * .6;
+   c.lineTo(x, y);
+  }
+  c.lineTo(W, H);
+  c.closePath();
+  c.fillStyle = k % 2 ? vizA2 : vizA1;
+  c.globalAlpha = .22;
+  c.fill();
+  c.strokeStyle = k % 2 ? vizA2 : vizA1;
+  c.globalAlpha = .55;
+  c.lineWidth = 2;
+  c.stroke();
+ }
+ c.globalAlpha = 1;
+}
+
+function drawParticles(c, W, H, t, dt) {
+ const sp = PLAYING ? 1.4 + vizBeat * 2 : .6;
+ for (const p of particles) {
+  p.x += p.vx * dt * sp;
+  p.y += p.vy * dt * sp;
+  if (p.x < 0) p.x = W; else if (p.x > W) p.x = 0;
+  if (p.y < 0) p.y = H; else if (p.y > H) p.y = 0;
+  c.beginPath();
+  c.arc(p.x, p.y, p.r * (1 + (PLAYING ? vizBeat * .9 : 0)), 0, Math.PI * 2);
+  c.fillStyle = p.hue < .5 ? vizA1 : vizA2;
+  c.globalAlpha = .5 + .3 * Math.sin(t * 3 + p.hue * 10) + (PLAYING ? vizBeat * .2 : 0);
+  c.fill();
+ }
+ c.globalAlpha = 1;
 }
 
 function drawViz(ts, dt) {
@@ -1040,57 +1220,13 @@ function drawViz(ts, dt) {
  const W = innerWidth, H = innerHeight;
  c.clearRect(0, 0, W, H);
  const t = ts / 1000;
- const amp = PLAYING ? 1 : 0.3;
- const style = getComputedStyle(document.documentElement);
- const a1 = style.getPropertyValue('--a1').trim() || '#b44cff';
- const a2 = style.getPropertyValue('--a2').trim() || '#ff3d9a';
-
- if (PREFS.viz === 'bars') {
-  c.fillStyle = a1;
-  c.globalAlpha = .3;
-  const n = 24, w = W / n;
-  for (let i = 0; i < n; i++) {
-   const h = (Math.sin(t * 2 + i * .5) * .5 + .5) * 40 * amp + 5;
-   c.fillRect(i * w + 2, H - h, w - 4, h);
-  }
-  c.globalAlpha = 1;
- } else if (PREFS.viz === 'ring') {
-  const cx = W / 2, cy = H / 2, r = Math.min(W, H) * .38;
-  const n = 40;
-  for (let i = 0; i < n; i++) {
-   const ang = (i / n) * Math.PI * 2;
-   const rad = r + (Math.sin(t * 2 + i * .3) * 5 + 5) * amp;
-   c.beginPath();
-   c.arc(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad, 2, 0, Math.PI * 2);
-   c.fillStyle = i % 2 ? a1 : a2;
-   c.globalAlpha = .5;
-   c.fill();
-  }
-  c.globalAlpha = 1;
- } else if (PREFS.viz === 'wave') {
-  c.strokeStyle = a1;
-  c.globalAlpha = .4;
-  c.lineWidth = 2;
-  c.beginPath();
-  for (let x = 0; x < W; x += 6) {
-   const y = H / 2 + Math.sin(x * .01 + t * 2) * 20 * amp;
-   if (x === 0) c.moveTo(x, y); else c.lineTo(x, y);
-  }
-  c.stroke();
-  c.globalAlpha = 1;
- } else if (PREFS.viz === 'particles' && particles) {
-  for (const p of particles) {
-   p.x += p.vx * dt * (PLAYING ? 1.4 : .6);
-   p.y += p.vy * dt * (PLAYING ? 1.4 : .6);
-   if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
-   if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
-   c.beginPath();
-   c.arc(p.x, p.y, p.r * (PLAYING ? 1.3 : 1), 0, Math.PI * 2);
-   c.fillStyle = p.hue < .5 ? a1 : a2;
-   c.globalAlpha = .35 + (PLAYING ? .35 : 0) * Math.sin(t * 3 + p.hue * 10);
-   c.fill();
-  }
-  c.globalAlpha = 1;
+ updateLevels(t, dt);
+ if (PREFS.viz === 'bars') drawBars(c, W, H);
+ else if (PREFS.viz === 'ring') drawRing(c, W, H, t);
+ else if (PREFS.viz === 'wave') drawWave(c, W, H, t);
+ else if (PREFS.viz === 'particles') {
+  if (!particles) initParticles();
+  drawParticles(c, W, H, t, dt);
  }
 }
 
@@ -1478,8 +1614,8 @@ function syncSettingsUI() {
   tg.appendChild(b);
  });
 
- $$('[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === PREFS.bg));
- $$('[data-viz]').forEach(b => b.classList.toggle('on', b.dataset.viz === PREFS.viz));
+ $$('.chip[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === PREFS.bg));
+ $$('.chip[data-viz]').forEach(b => b.classList.toggle('on', b.dataset.viz === PREFS.viz));
 
  const pg = $('#presets');
  pg.innerHTML = '';
@@ -1611,7 +1747,7 @@ function bindEvents() {
   $('#bMute').innerHTML = v === 0 ? ic('mute') : ic('vol');
  });
 
- $$('[data-bg]').forEach(b => {
+ $$('.chip[data-bg]').forEach(b => {
   b.onclick = () => { PREFS.bg = b.dataset.bg; savePrefs(); applyPrefs(); syncSettingsUI(); };
  });
  $('#bPick').onclick = () => $('#fileBg').click();
@@ -1640,7 +1776,7 @@ function bindEvents() {
   syncSettingsUI();
  };
 
- $$('[data-viz]').forEach(b => {
+ $$('.chip[data-viz]').forEach(b => {
   b.onclick = () => { PREFS.viz = b.dataset.viz; savePrefs(); applyPrefs(); syncSettingsUI(); };
  });
 
