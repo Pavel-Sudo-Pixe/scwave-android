@@ -205,4 +205,28 @@ class MainActivity : AppCompatActivity() {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(intent)
-        } catch
+        } catch (e: Exception) {
+            Log.w("MainActivity", "openInExternalApp failed: $url", e)
+        }
+    }
+
+    private fun pollLogin() {
+        if (!loginMode) return
+        val cookies = CookieManager.getInstance().getCookie("https://soundcloud.com/") ?: ""
+        val m = Regex("""oauth_token=([^;]+)""").find(cookies)
+        if (m != null) {
+            loginMode = false
+            CookieManager.getInstance().flush()
+            web.post { web.loadUrl(appUrl) }
+            return
+        }
+        web.postDelayed({ pollLogin() }, 1200)
+    }
+
+    override fun onDestroy() {
+        MediaBus.onCommand = null
+        CookieManager.getInstance().flush()
+        web.destroy()
+        super.onDestroy()
+    }
+}
