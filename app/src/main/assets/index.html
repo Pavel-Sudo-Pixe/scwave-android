@@ -197,12 +197,12 @@ header{display:flex;justify-content:flex-end;align-items:center;flex:none;paddin
 @media(max-height:600px){#heroSub,#heroChips{display:none}}
 @media(max-height:460px){#heroHead,#heroGreet{display:none}}
 
-/* ПЛЕЕР: обложка по центру остатка, управление прижато к низу */
+/* ПЛЕЕР: карточка и обложка сверху, кнопки управления прижаты к низу */
 #player{
- flex:1;display:flex;flex-direction:column;
- gap:clamp(.7rem,2vh,1.2rem);min-height:0;min-width:0;padding:.4rem 0;
+ flex:1;display:flex;flex-direction:column;justify-content:flex-start;
+ gap:clamp(.6rem,1.6vh,1rem);min-height:0;min-width:0;padding:.4rem 0;
 }
-#coverWrap{flex:1;min-height:0;display:grid;place-items:center}
+#coverWrap{flex:0 1 auto;min-height:0;display:grid;place-items:center;padding:1.4rem 0 .6rem}
 #cover{
  width:min(58vw,34vh,17rem);aspect-ratio:1;border-radius:1.6rem;
  background:linear-gradient(135deg,var(--a1),var(--a2)) center/cover;
@@ -243,7 +243,8 @@ input[type=range]::-webkit-slider-thumb{
 }
 
 #controls{
- flex:none;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;justify-content:center;
+ flex:none;margin-top:auto;padding-bottom:.6rem;
+ display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;justify-content:center;
 }
 .cb{
  width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid var(--gbd);flex:none;
@@ -293,6 +294,7 @@ input[type=range]::-webkit-slider-thumb{
 #list li b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #list li small{opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.78rem}
 
+/* allow="autoplay" обязателен: иначе WebView/браузер блокирует play() для следующего трека */
 #sc{position:fixed;left:-9999px;top:0;width:300px;height:120px;border:0;pointer-events:none}
 
 #toast{
@@ -347,7 +349,6 @@ input[type=range]::-webkit-slider-thumb{
 }
 .seg button.on{color:var(--tx);font-weight:600}
 
-/* СКРОЛЛ НАСТРОЕК: без маски-градиента, чтобы ничего не "съедалось" */
 .sheet-body{
  flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
  padding:.2rem .15rem 1.6rem;
@@ -578,7 +579,7 @@ input[type=range]::-webkit-slider-thumb{
  <button id="bWave" class="chip" style="margin-top:.5rem;width:100%" hidden>Обновить волну</button>
 </div>
 
-<iframe id="sc"></iframe>
+<iframe id="sc" allow="autoplay; encrypted-media"></iframe>
 <div id="toast"></div>
 
 <div id="mSet" class="modal" hidden>
@@ -758,6 +759,15 @@ let SEEKING = false;
 let BUSY = false;
 let LOGIN_CHECKED = false;
 let SYNC_OK = true;
+
+/* Управление загрузкой трека */
+let LOAD_TOKEN = 0;        // номер текущей загрузки: устаревшие колбэки игнорируются
+let WANT_PLAY = false;     // нужно играть при READY
+let STARTED = false;       // текущий трек реально начал играть
+let WATCHDOG = null;       // таймер: трек не стартовал
+let PLAY_TIMER = null;     // дебаунс быстрых скипов
+let LAST_FINISH = 0;       // защита от двойного FINISH
+
 const SEEDS = 12, WAVE_SIZE = 30;
 
 const THEMES = [
@@ -781,7 +791,6 @@ const GLASS_PRESETS = [
  ['flat','Плоское',{dim:80,bgb:0,glass:0,sat:100,spec:0,pan:0,glassOff:true}]
 ];
 
-/* ИКОНКИ: ic — функция */
 const ICONS = {
  play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
  pause: '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>',
@@ -814,20 +823,21 @@ const toast = (msg, err = false) => {
  t._t = setTimeout(() => t.className = '', 3500);
 };
 
+/* Обложка SoundCloud: суффикс размера стоит в самом конце имени файла.
+   Старая версия искала цифры по всему URL и ломала ссылку. */
 function artUrl(t, size) {
  if (!t || !t.art) return '';
- let url = t.art;
- if (url.includes('default')) return url.replace('http://', 'https://');
- url = url.replace(/-large|-\d+x\d+|-\d{2,4}/g, '-t' + size);
- return url.replace('http://', 'https://');
+ const url = String(t.art).replace('http://', 'https://');
+ if (url.includes('default_avatar')) return url;
+ const s = size >= 500 ? 't500x500' : 't300x300';
+ return url.replace(/-(?:large|small|tiny|mini|badge|crop|original|t\d+x\d+|\d+x\d+)(\.[a-z0-9]+)(\?.*)?$/i, `-${s}$1$2`);
 }
 
 function normKey(s) {
  return (s || '').toLowerCase().replace(/[^a-zа-яё0-9]/g, '');
 }
 
-/* МОСТ: Android регистрирует интерфейс как window.SCBridge (см. MainActivity.addJavascriptInterface).
-   Делаем из него алиас bridge; вне WebView — заглушка, чтобы не падало с "bridge is not defined". */
+/* МОСТ: Android регистрирует интерфейс как window.SCBridge (см. MainActivity.addJavascriptInterface). */
 function waitForBridge(timeout = 3000) {
  return new Promise(resolve => {
   if (window.SCBridge) return resolve(window.SCBridge);
@@ -847,8 +857,7 @@ const bridgeStub = {
 };
 let bridge = window.SCBridge || bridgeStub;
 waitForBridge().then(b => { if (b) bridge = b; });
-/* Открыть ссылку вне WebView: window.open требует поддержки onCreateWindow на стороне Android
-   (см. MainActivity). Если всплывающее окно не создано — не переключаем приложение с волны на сайт. */
+
 function openExternal(url) {
  if (!url || url === '#') { toast('Ссылка недоступна для этого трека', true); return; }
  let w = null;
@@ -856,7 +865,6 @@ function openExternal(url) {
  if (!w) toast('Не удалось открыть ссылку', true);
 }
 
-/* карта ожидающих ответов */
 const PENDING = new Map();
 let reqSeq = 0;
 const nid = p => p + (++reqSeq) + '_' + Date.now().toString(36);
@@ -1257,7 +1265,7 @@ function updateQueue() {
   if (i === IDX) li.classList.add('cur');
   if (LIKED.has(t.id)) li.classList.add('liked');
   li.append(E('b', '', t.title), E('small', '', t.artist));
-  li.onclick = () => { IDX = i; playCurrent(); $('#queue').hidden = true; };
+  li.onclick = () => { IDX = i; updateNow(); updateQueue(); schedulePlay(); $('#queue').hidden = true; };
   list.appendChild(li);
  });
  $('#bQ').hidden = QUEUE.length === 0;
@@ -1273,79 +1281,121 @@ function updateNow() {
  $('#scLink').dataset.href = t.url || '';
  $('#cover').style.backgroundImage = t.art ? `url("${artUrl(t, 500)}")` : '';
  $('#tTot').textContent = fmtTime(t.dur / 1000);
+ $('#tCur').textContent = '0:00';
+ $('#seek').value = 0;
+ $('#seek').style.setProperty('--p', '0%');
  $('#bLike').innerHTML = LIKED.has(t.id) ? ic('heartOn') : ic('heart');
  $('#bLike').classList.toggle('liked', LIKED.has(t.id));
  paintBg();
  syncMedia();
 }
 
-function ensureWidget() {
- if (WIDGET) return Promise.resolve();
- return new Promise(resolve => {
-  const iframe = $('#sc');
-  iframe.src = 'https://w.soundcloud.com/player/?url=&auto_play=false&show_teaser=false&visual=true&hide_related=true&show_comments=false&show_user=true&show_reposts=false&buying=false&sharing=false&download=false';
-  WIDGET = SC.Widget(iframe);
-  let done = false;
-  const go = () => {
-   if (done) return;
-   done = true;
-   WIDGET.bind(SC.Widget.Events.PLAY, () => {
-    PLAYING = true;
-    document.body.classList.add('playing');
-    $('#bPlay').innerHTML = ic('pause');
-    syncMedia();
-   });
-   WIDGET.bind(SC.Widget.Events.PAUSE, () => {
-    PLAYING = false;
-    document.body.classList.remove('playing');
-    $('#bPlay').innerHTML = ic('play');
-    syncMedia();
-   });
-   WIDGET.bind(SC.Widget.Events.FINISH, () => nextTrack());
-   WIDGET.bind(SC.Widget.Events.PLAY_PROGRESS, d => {
-    if (SEEKING) return;
-    const t = QUEUE[IDX];
-    if (!t || !t.dur) return;
-    const pct = (d.currentPosition / t.dur) * 1000;
-    $('#seek').value = Math.max(0, Math.min(1000, pct));
-    $('#seek').style.setProperty('--p', (pct / 10) + '%');
-    $('#tCur').textContent = fmtTime(d.currentPosition / 1000);
-   });
-   resolve();
-  };
-  WIDGET.bind(SC.Widget.Events.READY, go);
-  setTimeout(go, 3000);
+/* Виджет SoundCloud: события вешаем один раз при создании */
+function bindWidgetEvents() {
+ const ev = SC.Widget.Events;
+ WIDGET.bind(ev.READY, () => {
+  WIDGET.setVolume(PREFS.volume);
+  if (WANT_PLAY) WIDGET.play();
+ });
+ WIDGET.bind(ev.PLAY, () => {
+  STARTED = true;
+  clearTimeout(WATCHDOG);
+  PLAYING = true;
+  document.body.classList.add('playing');
+  $('#bPlay').innerHTML = ic('pause');
+  syncMedia();
+ });
+ WIDGET.bind(ev.PAUSE, () => {
+  PLAYING = false;
+  document.body.classList.remove('playing');
+  $('#bPlay').innerHTML = ic('play');
+  syncMedia();
+ });
+ WIDGET.bind(ev.FINISH, () => {
+  if (Date.now() - LAST_FINISH < 1500) return;
+  LAST_FINISH = Date.now();
+  nextTrack();
+ });
+ WIDGET.bind(ev.PLAY_PROGRESS, d => {
+  if (SEEKING) return;
+  const t = QUEUE[IDX];
+  if (!t || !t.dur) return;
+  const pct = (d.currentPosition / t.dur) * 1000;
+  $('#seek').value = Math.max(0, Math.min(1000, pct));
+  $('#seek').style.setProperty('--p', (pct / 10) + '%');
+  $('#tCur').textContent = fmtTime(d.currentPosition / 1000);
  });
 }
 
-async function playCurrent() {
+function ensureWidget() {
+ if (WIDGET) return Promise.resolve();
+ const iframe = $('#sc');
+ iframe.src = 'https://w.soundcloud.com/player/?url=&auto_play=false&show_teaser=false&visual=true&hide_related=true&show_comments=false&show_user=true&show_reposts=false&buying=false&sharing=false&download=false';
+ WIDGET = SC.Widget(iframe);
+ bindWidgetEvents();
+ return new Promise(res => {
+  WIDGET.bind(SC.Widget.Events.READY, () => res());
+  setTimeout(res, 3000);
+ });
+}
+
+/* Дебаунс: быстрые клики «дальше» не запускают загрузку на каждый шаг */
+function schedulePlay() {
+ clearTimeout(PLAY_TIMER);
+ PLAY_TIMER = setTimeout(() => playCurrent(0), 250);
+}
+
+async function playCurrent(attempt = 0) {
  if (IDX < 0 || !QUEUE[IDX]) return;
+ const token = ++LOAD_TOKEN;
+ STARTED = false;
+ WANT_PLAY = true;
+ clearTimeout(WATCHDOG);
  await ensureWidget();
+ if (token !== LOAD_TOKEN) return;
  const t = QUEUE[IDX];
  updateNow();
  showPlayer();
  try {
   WIDGET.load(t.url, {
    auto_play: true,
+   show_teaser: false,
    callback: () => {
+    if (token !== LOAD_TOKEN) return;
     WIDGET.setVolume(PREFS.volume);
+    WIDGET.play();
     syncMedia();
    }
   });
-  setTimeout(syncMedia, 800);
  } catch (e) { toast('Не удалось запустить: ' + e.message, true); }
+
+ /* Если трек не начал играть за 8 секунд, повторяем загрузку, затем пропускаем */
+ WATCHDOG = setTimeout(() => {
+  if (token !== LOAD_TOKEN || STARTED) return;
+  if (attempt < 1) playCurrent(attempt + 1);
+  else { toast('Трек не стартовал, пропускаю', true); nextTrack(); }
+ }, 8000);
 }
 
 function nextTrack() {
  stopLyricsSync();
- if (IDX + 1 < QUEUE.length) { IDX++; playCurrent(); }
- else { buildWave(); return; }
+ if (IDX + 1 < QUEUE.length) {
+  IDX++;
+  updateNow();
+  updateQueue();
+  schedulePlay();
+ } else { buildWave(); return; }
  if (!$('#mLyrics').hidden) fetchAndShowLyrics();
 }
 
 function prevTrack() {
  stopLyricsSync();
- if (IDX > 0) { IDX--; playCurrent(); }
+ if (IDX > 0) {
+  IDX--;
+  updateNow();
+  updateQueue();
+  schedulePlay();
+ }
  if (!$('#mLyrics').hidden) fetchAndShowLyrics();
 }
 
@@ -1582,7 +1632,7 @@ async function doSearch(q) {
     }
     updateQueue();
     closeSearch();
-    playCurrent();
+    schedulePlay();
    };
    res.appendChild(li);
   });
