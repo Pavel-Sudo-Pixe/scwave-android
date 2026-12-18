@@ -77,15 +77,19 @@ class MediaService : Service() {
                 }
             }
 
-            try {
-                val intent = Intent(ctx, MediaService::class.java)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    ctx.startForegroundService(intent)
-                } else {
-                    ctx.startService(intent)
+            // Сервис уже работает в foreground, повторно стартовать его не нужно
+            // (и из фона на Android 12+ это запрещено).
+            if (instance == null) {
+                try {
+                    val intent = Intent(ctx, MediaService::class.java)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        ctx.startForegroundService(intent)
+                    } else {
+                        ctx.startService(intent)
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "startService failed", e)
                 }
-            } catch (e: Exception) {
-                Log.w(TAG, "startService failed", e)
             }
 
             instance?.refresh()
@@ -107,9 +111,10 @@ class MediaService : Service() {
                         setRequestProperty("User-Agent", "Mozilla/5.0")
                         setRequestProperty("Referer", "https://soundcloud.com/")
                     }
-                    if (conn.responseCode != HttpURLConnection.HTTP_OK) {
+                    val code = conn.responseCode
+                    if (code != HttpURLConnection.HTTP_OK) {
                         conn.disconnect()
-                        Log.w(TAG, "art http ${conn.responseCode}: $url")
+                        Log.w(TAG, "art http $code: $url")
                         return@execute
                     }
                     val raw = conn.inputStream.use { BitmapFactory.decodeStream(it) }
