@@ -137,6 +137,7 @@ header{display:flex;justify-content:flex-end;align-items:center;flex:none;paddin
  position:absolute;inset:0;border-radius:50%;overflow:hidden;isolation:isolate;
  border:1px solid rgba(255,255,255,.55);
  background:radial-gradient(circle at 50% 55%,var(--a1),var(--a2) 80%);
+ display:grid;place-items:center;
 }
 #orb .o-in::after{
  content:"";position:absolute;inset:0;border-radius:50%;z-index:3;pointer-events:none;
@@ -156,14 +157,14 @@ header{display:flex;justify-content:flex-end;align-items:center;flex:none;paddin
 .o-gloss{position:absolute;inset:0;z-index:2;pointer-events:none;
  background:radial-gradient(ellipse 58% 34% at 34% 18%,rgba(255,255,255,.8),rgba(255,255,255,0) 72%),
             radial-gradient(ellipse 46% 22% at 62% 96%,rgba(255,255,255,.28),rgba(255,255,255,0))}
-.o-lbl{position:relative;z-index:4;display:grid;justify-items:center;gap:.5rem;pointer-events:none}
+.o-lbl{position:relative;z-index:4;display:grid;justify-items:center;gap:.5rem;pointer-events:none;padding:0 .6rem}
 .o-play{display:grid;place-items:center;width:3.2rem;height:3.2rem;border-radius:50%;
  background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.65);
  box-shadow:inset 0 1px 2px rgba(255,255,255,.8),0 .5rem 1.4rem -.3rem rgba(0,0,0,.45);
  transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
 .o-play svg{width:1.6rem;height:1.6rem;fill:currentColor;margin-left:.15rem}
 #orb:active .o-play{transform:scale(1.08)}
-.o-t{font-size:1.1rem;font-weight:700;letter-spacing:.02em}
+.o-t{font-size:1.05rem;font-weight:700;letter-spacing:.02em;line-height:1.2}
 #orb::before,#orb::after{content:"";position:absolute;inset:0;border-radius:50%;
  border:2px solid var(--a1);animation:rip 3.6s ease-out infinite;pointer-events:none}
 #orb::after{animation-delay:1.8s;border-color:var(--a2)}
@@ -294,7 +295,6 @@ input[type=range]::-webkit-slider-thumb{
 
 #sc{position:fixed;left:-9999px;top:0;width:300px;height:120px;border:0;pointer-events:none}
 
-/* ТОСТ: прямоугольник со скруглением, нормальный перенос строк */
 #toast{
  position:fixed;left:50%;bottom:calc(1.2rem + env(safe-area-inset-bottom));
  transform:translate(-50%,1.5rem);opacity:0;
@@ -318,8 +318,8 @@ input[type=range]::-webkit-slider-thumb{
 
 .sheet{
  position:relative;z-index:1;
- width:min(24rem,94vw);max-height:92vh;display:flex;flex-direction:column;
- gap:.85rem;padding:1rem 1.1rem;border-radius:1.6rem;overflow:hidden;
+ width:min(24rem,94vw);max-height:90vh;display:flex;flex-direction:column;
+ gap:.75rem;padding:1rem 1.1rem;border-radius:1.6rem;overflow:hidden;
  background:rgba(25,22,40,.92);color:var(--tx);
  -webkit-backdrop-filter:blur(28px) saturate(1.6);backdrop-filter:blur(28px) saturate(1.6);
  border:1px solid var(--gbd);
@@ -342,17 +342,21 @@ input[type=range]::-webkit-slider-thumb{
 }
 [data-theme=light] .seg-ind{background:#fff}
 .seg button{
- position:relative;z-index:1;border:0;background:transparent;padding:.5rem .2rem;border-radius:999px;
- color:var(--mut);transition:color .25s;font:inherit;font-size:.82rem;white-space:nowrap;cursor:pointer;
+ position:relative;z-index:1;border:0;background:transparent;padding:.55rem .3rem;border-radius:999px;
+ color:var(--mut);transition:color .25s;font:inherit;font-size:.84rem;white-space:nowrap;cursor:pointer;
 }
 .seg button.on{color:var(--tx);font-weight:600}
 
-.sheet-body{flex:1;min-height:0;overflow:auto;padding:.2rem 0 2.6rem;
- -webkit-mask-image:linear-gradient(#000 calc(100% - 2rem),transparent);
- mask-image:linear-gradient(#000 calc(100% - 2rem),transparent)}
-.pane{display:grid;gap:.7rem;align-content:start}
-.card h4{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;
- color:var(--mut);padding:0 .3rem;margin:.5rem 0 -.35rem}
+/* СКРОЛЛ НАСТРОЕК: без маски-градиента, чтобы ничего не "съедалось" */
+.sheet-body{
+ flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+ padding:.2rem .15rem 1.6rem;
+}
+.pane{display:grid;gap:.9rem;align-content:start}
+.card h4{
+ font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;
+ color:var(--mut);padding:0 .3rem;margin:.4rem 0 .45rem;
+}
 
 .grp{
  display:grid;border-radius:1.2rem;background:rgba(255,255,255,.06);
@@ -360,10 +364,14 @@ input[type=range]::-webkit-slider-thumb{
  box-shadow:inset 0 1px 1px rgba(255,255,255,.1);
 }
 [data-theme=light] .grp{background:rgba(255,255,255,.55)}
-.grp>.it{padding:.65rem .85rem;display:grid;gap:.5rem}
+.grp>.it{padding:.7rem .85rem;display:grid;gap:.55rem}
 .grp>.it+.it{border-top:1px solid rgba(255,255,255,.08)}
-.it .top{display:flex;justify-content:space-between;align-items:center;gap:1rem;font-size:.88rem}
-.it .top b{font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
+.it .top{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:.6rem 1rem;flex-wrap:wrap;font-size:.88rem;
+}
+.it .top>span{flex:1 1 auto;min-width:0}
+.it .top>b{flex:none;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
 .it small{display:block;color:var(--mut);font-size:.75rem;line-height:1.35;margin-top:.15rem}
 .it input[type=range]{width:100%}
 .it input[type=text],.it input[type=password]{
@@ -374,7 +382,8 @@ input[type=range]::-webkit-slider-thumb{
 .it input:focus{border-color:var(--a1);box-shadow:0 0 0 2px rgba(255,255,255,.1)}
 .it input::placeholder{color:var(--mut);opacity:.7}
 
-.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.chips .chip{white-space:nowrap}
 .chip{
  padding:.45rem .9rem;border-radius:999px;border:1px solid var(--gbd);
  background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
@@ -385,9 +394,9 @@ input[type=range]::-webkit-slider-thumb{
 .chip:active{transform:scale(.94)}
 .chip.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;border-color:transparent}
 
-.tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem .5rem;padding:.1rem 0}
-.th{display:grid;gap:.3rem;justify-items:center;background:none;border:0;font:inherit;
- font-size:.7rem;color:var(--mut);cursor:pointer;transition:.2s}
+.tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem .5rem;padding:.1rem 0}
+.th{display:grid;gap:.35rem;justify-items:center;background:none;border:0;font:inherit;
+ font-size:.72rem;color:var(--mut);cursor:pointer;transition:.2s}
 .th i{
  width:2.7rem;height:2.7rem;border-radius:.9rem;display:block;
  border:2px solid rgba(255,255,255,.22);
