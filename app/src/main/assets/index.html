@@ -1235,13 +1235,13 @@ async function buildWave() {
   const me = await scMe();
   const uid = me.id;
   const scLikesRaw = await scLikes(uid);
-  const scLikes = scLikesRaw.filter(x => x.track).map(x => x.track);
-  if (!scLikes.length) throw new Error('Лайков пока нет: полайкай несколько треков');
+  const likedTracks = scLikesRaw.filter(x => x.track).map(x => x.track);
+  if (!likedTracks.length) throw new Error('Лайков пока нет: полайкай несколько треков');
 
-  const likedIds = new Set(scLikes.map(t => t.id));
+  const likedIds = new Set(likedTracks.map(t => t.id));
   [...LIKED].forEach(id => likedIds.add(id));
-  const seenKeys = new Set(scLikes.map(t => normKey(t.title)));
-  const seeds = scLikes.slice(0, Math.min(SEEDS, scLikes.length));
+  const seenKeys = new Set(likedTracks.map(t => normKey(t.title)));
+  const seeds = likedTracks.slice(0, Math.min(SEEDS, likedTracks.length));
 
   const chunks = [];
   for (let i = 0; i < seeds.length; i += 4) chunks.push(seeds.slice(i, i + 4));
