@@ -828,11 +828,33 @@ function normKey(s) {
 
 /* МОСТ: Android регистрирует интерфейс как window.SCBridge (см. MainActivity.addJavascriptInterface).
    Делаем из него алиас bridge; вне WebView — заглушка, чтобы не падало с "bridge is not defined". */
-const bridge = (typeof window.SCBridge !== 'undefined') ? window.SCBridge : {
- request: () => {}, fetchClientId: () => {}, getToken: () => {},
+function waitForBridge(timeout = 3000) {
+ return new Promise(resolve => {
+  if (window.SCBridge) return resolve(window.SCBridge);
+  const t0 = Date.now();
+  const iv = setInterval(() => {
+   if (window.SCBridge || Date.now() - t0 > timeout) { clearInterval(iv); resolve(window.SCBridge || null); }
+  }, 50);
+ });
+}
+
+const bridgeStub = {
+ request: (id) => window.__bridgeResult && setTimeout(() => window.__bridgeResult(id, { status: 0, body: '{"error":"no bridge"}' }), 0),
+ fetchClientId: (id) => window.__bridgeResult && setTimeout(() => window.__bridgeResult(id, { status: 0, body: '{"error":"no bridge"}' }), 0),
+ getToken: (id) => window.__bridgeResult && setTimeout(() => window.__bridgeResult(id, { status: 200, body: '{"token":""}' }), 0),
  startLogin: () => toast('Мост недоступен: откройте приложение на Android', true),
  clearCookies: () => {}, updateMedia: () => {}
 };
+let bridge = window.SCBridge || bridgeStub;
+waitForBridge().then(b => { if (b) bridge = b; });
+/* Открыть ссылку вне WebView: window.open требует поддержки onCreateWindow на стороне Android
+   (см. MainActivity). Если всплывающее окно не создано — не переключаем приложение с волны на сайт. */
+function openExternal(url) {
+ if (!url || url === '#') { toast('Ссылка недоступна для этого трека', true); return; }
+ let w = null;
+ try { w = window.open(url, '_blank'); } catch (e) { w = null; }
+ if (!w) toast('Не удалось открыть ссылку', true);
+}
 
 /* карта ожидающих ответов */
 const PENDING = new Map();
@@ -1247,7 +1269,8 @@ function updateNow() {
  if (!t) return;
  $('#title').textContent = t.title;
  $('#artist').textContent = t.artist;
- $('#scLink').href = t.url;
+ $('#scLink').href = t.url || '#';
+ $('#scLink').dataset.href = t.url || '';
  $('#cover').style.backgroundImage = t.art ? `url("${artUrl(t, 500)}")` : '';
  $('#tTot').textContent = fmtTime(t.dur / 1000);
  $('#bLike').innerHTML = LIKED.has(t.id) ? ic('heartOn') : ic('heart');
@@ -1799,6 +1822,10 @@ function bindEvents() {
  $('#bNext').onclick = nextTrack;
  $('#bPrev').onclick = prevTrack;
  $('#bLike').onclick = toggleLike;
+ $('#scLink').addEventListener('click', e => {
+  e.preventDefault();
+  openExternal($('#scLink').dataset.href || $('#scLink').getAttribute('href'));
+ });
  $('#bMute').onclick = () => {
   if (!WIDGET) return;
   const vol = +$('#vol').value;

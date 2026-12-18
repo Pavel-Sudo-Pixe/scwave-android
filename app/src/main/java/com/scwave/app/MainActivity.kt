@@ -2,9 +2,14 @@ package com.scwave.app
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Message
+import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -94,7 +99,37 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        web.webChromeClient = object : WebChromeClient() {}
+        web.webChromeClient = object : WebChromeClient() {
+            // Поддержка window.open(...) / target="_blank": без этого кнопка «Открыть в SoundCloud» молча не работает
+            override fun onCreateWindow(
+                view: WebView,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: Message?
+            ): Boolean {
+                if (resultMsg == null) return false
+                val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
+                val popup = WebView(view.context)
+                popup.webViewClient = object : WebViewClientCompat() {
+                    override fun shouldOverrideUrlLoading(
+                        v: WebView,
+                        request: WebResourceRequest
+                    ): Boolean {
+                        openInExternalApp(request.url.toString())
+                        v.postDelayed({ v.destroy() }, 300)
+                        return true
+                    }
+
+                    override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                        openInExternalApp(url)
+                        view.postDelayed({ view.destroy() }, 300)
+                    }
+                }
+                transport.setWebView(popup)
+                resultMsg.sendToTarget()
+                return true
+            }
+        }
 
         MediaBus.onCommand = { cmd ->
             web.post {
@@ -112,6 +147,17 @@ class MainActivity : AppCompatActivity() {
         web.post {
             web.loadUrl("https://soundcloud.com/signin")
             web.postDelayed({ pollLogin() }, 2500)
+        }
+    }
+
+    private fun openInExternalApp(url: String) {
+        if (url.isEmpty() || url == "#" || !url.startsWith("http")) return
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+        } catch (e: Exception) {
+            Log.w("MainActivity", "openInExternalApp failed: $url", e)
         }
     }
 
