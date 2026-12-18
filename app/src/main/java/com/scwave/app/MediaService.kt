@@ -51,10 +51,13 @@ class MediaService : Service() {
             l: Boolean,
             p: Boolean
         ) {
-            if (t.isEmpty()) return
+            // ИСПРАВЛЕНИЕ: Используем заглушку вместо прерывания выполнения, чтобы не ломать переключение треков
+            val safeTitle = t.ifEmpty { "Неизвестный трек" }
+            val safeArtist = a.ifEmpty { "Неизвестный исполнитель" }
+            
             val artChanged = url != artUrl
-            title = t
-            artist = a
+            title = safeTitle
+            artist = safeArtist
             durationMs = dur.toLong()
             liked = l
             playing = p
@@ -85,37 +88,42 @@ class MediaService : Service() {
         private fun loadArt(url: String) {
             artPool.execute {
                 try {
-                    val cached = synchronized(artCache) { artCache[url] }
+                    // ИСПРАВЛЕНИЕ: Принудительно используем HTTPS для избежания Cleartext Traffic ошибок
+                    val safeUrl = url.replace("http://", "https://")
+                    
+                    val cached = synchronized(artCache) { artCache[safeUrl] }
                     if (cached != null) {
                         artBitmap = cached
                         instance?.refresh()
                         return@execute
                     }
-                    val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    
+                    val conn = (URL(safeUrl).openConnection() as HttpURLConnection).apply {
                         connectTimeout = 10_000
                         readTimeout = 10_000
                         setRequestProperty("User-Agent", "Mozilla/5.0")
+                        setRequestProperty("Referer", "https://soundcloud.com/") // Важно для SoundCloud CDN
                     }
+                    
                     val raw = conn.inputStream.use { BitmapFactory.decodeStream(it) } ?: return@execute
                     val max = 512
                     val scale = minOf(1f, max.toFloat() / maxOf(raw.width, raw.height))
                     val bmp = if (scale < 1f) {
-                        Bitmap.createScaledBitmap(
-                            raw,
-                            (raw.width * scale).toInt(),
-                            (raw.height * scale).toInt(),
-                            true
-                        )
+                        Bitmap.createScaledBitmap(raw, (raw.width * scale).toInt(), (raw.height * scale).toInt(), true)
                     } else raw
+                    
                     synchronized(artCache) {
                         if (artCache.size > 30) artCache.clear()
-                        artCache[url] = bmp
+                        artCache[safeUrl] = bmp
                     }
-                    if (url == artUrl) {
+                    
+                    if (safeUrl == artUrl) {
                         artBitmap = bmp
                         instance?.refresh()
                     }
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
             }
         }
     }
@@ -132,18 +140,10 @@ class MediaService : Service() {
 
         session = MediaSession(this, "SCWave").apply {
             setCallback(object : MediaSession.Callback() {
-                override fun onPlay() {
-                    MediaBus.onCommand?.invoke("play")
-                }
-                override fun onPause() {
-                    MediaBus.onCommand?.invoke("pause")
-                }
-                override fun onSkipToNext() {
-                    MediaBus.onCommand?.invoke("next")
-                }
-                override fun onSkipToPrevious() {
-                    MediaBus.onCommand?.invoke("prev")
-                }
+                override fun onPlay() { MediaBus.onCommand?.invoke("play") }
+                override fun onPause() { MediaBus.onCommand?.invoke("pause") }
+                override fun onSkipToNext() { MediaBus.onCommand?.invoke("next") }
+                override fun onSkipToPrevious() { MediaBus.onCommand?.invoke("prev") }
             })
             isActive = true
         }
