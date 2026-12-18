@@ -21,6 +21,9 @@ button{line-height:1.25;font:inherit}
  --line:rgba(255,255,255,.12);--fill:rgba(255,255,255,.07);
  --seg:rgba(255,255,255,.16);--sheet:rgba(26,24,38,.95);
  --gb:10px;--sat:1.6;--dim:.35;--spec:.85;--pan:.25}
+:root{
+ --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+ --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 [data-theme=yandex]{--bg1:#0c0c0c;--bg2:#1d1b12;--a1:#ffdb4d;--a2:#ff6a2b;--ona:#17130a;--shc:0,0,0}
 [data-theme=vk]{--bg1:#08142b;--bg2:#10305c;--a1:#4a90ff;--a2:#2fd0ff;--shc:4,12,30}
 [data-theme=aurora]{--bg1:#03130e;--bg2:#08303a;--a1:#3dffb0;--a2:#4d8dff;--ona:#04201a;--tx:#eafff6;--mut:rgba(234,255,246,.66);--shc:2,14,12}
@@ -93,7 +96,10 @@ body[data-bg=stars] #stars{opacity:.8}
  -webkit-mask-composite:xor;mask-composite:exclude}
 body[data-glass=off] .glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(var(--shc),.85)}
 
-#app{height:100%;display:flex;flex-direction:column;gap:.4rem;padding:.4rem .8rem .8rem;position:relative;z-index:1}
+#app{
+ position:fixed;inset:0;display:flex;flex-direction:column;gap:.4rem;z-index:1;
+ padding:calc(var(--st) + .4rem) calc(var(--sr) + .8rem) calc(var(--sb) + .8rem) calc(var(--sl) + .8rem);
+}
 header{display:flex;justify-content:flex-end;align-items:center;flex:none;padding-top:.3rem}
 .tools{display:flex;gap:.1rem;padding:.2rem;border-radius:999px}
 .tools .ghost{
@@ -219,7 +225,8 @@ input[type=range]::-webkit-slider-thumb{
 @media(max-height:640px){.vol{display:none}}
 
 #queue{
- position:fixed;right:.6rem;top:3.4rem;bottom:.6rem;width:min(19rem,calc(100vw - 1.2rem));
+ position:fixed;right:calc(var(--sr) + .6rem);top:calc(var(--st) + 3.6rem);bottom:calc(var(--sb) + .6rem);
+ width:min(19rem,calc(100vw - 1.2rem));
  z-index:5;border-radius:1.4rem;padding:.8rem;display:flex;flex-direction:column;
  background:var(--sheet);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
  border:1px solid var(--line);box-shadow:0 12px 32px -14px rgba(0,0,0,.6);
@@ -244,7 +251,7 @@ input[type=range]::-webkit-slider-thumb{
 #sc{position:fixed;left:-9999px;top:0;width:300px;height:120px;border:0;pointer-events:none}
 
 #toast{
- position:fixed;left:50%;bottom:calc(1.2rem + env(safe-area-inset-bottom));
+ position:fixed;left:50%;bottom:calc(1.2rem + var(--sb));
  transform:translate(-50%,1.2rem);opacity:0;
  background:var(--sheet);color:var(--tx);
  padding:.7rem 1.1rem;border-radius:.9rem;line-height:1.35;
@@ -266,7 +273,7 @@ input[type=range]::-webkit-slider-thumb{
 
 .sheet{
  position:relative;z-index:1;
- width:min(24rem,94vw);max-height:90vh;display:flex;flex-direction:column;
+ width:min(24rem,94vw);max-height:calc(100vh - var(--st) - var(--sb) - 1.5rem);display:flex;flex-direction:column;
  gap:.75rem;padding:1rem 1.1rem;border-radius:1.5rem;overflow:hidden;
  background:var(--sheet);color:var(--tx);
  -webkit-backdrop-filter:blur(28px) saturate(1.5);backdrop-filter:blur(28px) saturate(1.5);
@@ -355,7 +362,7 @@ input[type=range]::-webkit-slider-thumb{
  animation:none!important;border:0;box-shadow:none;
 }
 .search-bar{
- display:flex;gap:.5rem;padding:.7rem;padding-top:calc(.7rem + env(safe-area-inset-top));
+ display:flex;gap:.5rem;padding:.7rem;padding-top:calc(.7rem + var(--st));
  align-items:center;border-bottom:1px solid var(--line);flex:none;
 }
 .search-bar input{
@@ -366,7 +373,7 @@ input[type=range]::-webkit-slider-thumb{
 .search-bar input:focus{border-color:var(--a1)}
 .search-bar input::placeholder{color:var(--mut);opacity:.7}
 .search-bar .cb{width:2.4rem;height:2.4rem}
-.search-body{flex:1;overflow:auto;padding:.5rem .7rem;padding-bottom:calc(.5rem + env(safe-area-inset-bottom))}
+.search-body{flex:1;overflow:auto;padding:.5rem .7rem;padding-bottom:calc(.5rem + var(--sb))}
 .search-state{padding:1.5rem 1rem;text-align:center;color:var(--mut);font-size:.9rem;line-height:1.4}
 .search-state:empty{display:none}
 #searchResults{list-style:none;padding:0;display:grid;gap:.1rem}
@@ -384,13 +391,13 @@ input[type=range]::-webkit-slider-thumb{
  padding:0;gap:0;animation:none!important;border:0;box-shadow:none;
 }
 .lyrics-header{
- display:flex;align-items:center;gap:.6rem;padding:.7rem;padding-top:calc(.7rem + env(safe-area-inset-top));
+ display:flex;align-items:center;gap:.6rem;padding:.7rem;padding-top:calc(.7rem + var(--st));
  border-bottom:1px solid var(--line);flex:none;
 }
 .lyrics-header h2{flex:1;font-size:1.05rem;text-align:center;margin:0;font-weight:600}
 #lyricsContainer{
  flex:1;min-height:0;overflow-y:auto;padding:2rem 1.5rem;
- padding-bottom:calc(30vh + env(safe-area-inset-bottom));
+ padding-bottom:calc(30vh + var(--sb));
  display:flex;flex-direction:column;gap:1.1rem;text-align:left;
 }
 .lyric-line{font-size:1.5rem;font-weight:700;line-height:1.3;color:var(--tx);opacity:.32;transition:opacity .3s}
@@ -745,10 +752,28 @@ const bridgeStub = {
  fetchClientId: (id) => window.__bridgeResult && setTimeout(() => window.__bridgeResult(id, { status: 0, body: '{"error":"no bridge"}' }), 0),
  getToken: (id) => window.__bridgeResult && setTimeout(() => window.__bridgeResult(id, { status: 200, body: '{"token":""}' }), 0),
  startLogin: () => toast('Мост недоступен: откройте приложение на Android', true),
- clearCookies: () => {}, updateMedia: () => {}
+ clearCookies: () => {}, updateMedia: () => {},
+ setViz: () => {}, setLightBars: () => {}, getInsets: () => '0,0,0,0'
 };
 let bridge = window.SCBridge || bridgeStub;
 waitForBridge().then(b => { if (b) bridge = b; });
+
+function applyInsets(s) {
+ try {
+  const p = String(s).split(',').map(Number);
+  if (p.length < 4 || p.some(n => !isFinite(n))) return;
+  const st = document.documentElement.style;
+  st.setProperty('--st', p[0] + 'px');
+  st.setProperty('--sb', p[1] + 'px');
+  st.setProperty('--sl', p[2] + 'px');
+  st.setProperty('--sr', p[3] + 'px');
+ } catch (e) {}
+}
+window.__insets = applyInsets;
+
+function setVizCapture(on) {
+ try { if (typeof bridge.setViz === 'function') bridge.setViz(!!on); } catch (e) {}
+}
 
 function openExternal(url) {
  if (!url || url === '#') { toast('Ссылка недоступна для этого трека', true); return; }
@@ -875,6 +900,7 @@ function applyPrefs() {
   const bg1 = getComputedStyle(r).getPropertyValue('--bg1').trim() || '#0b0620';
   tc.setAttribute('content', bg1);
  }
+ try { if (typeof bridge.setLightBars === 'function') bridge.setLightBars(PREFS.theme === 'light'); } catch (e) {}
  paintBg();
  paintStars();
  updateViz();
@@ -909,6 +935,20 @@ let vizW = 0, vizH = 0, vizDpr = 0;
 const VIZ_N = 64;
 const vizLvl = new Float32Array(VIZ_N);
 let vizBeat = 0, vizEnergy = 0;
+
+const realRaw = new Float32Array(VIZ_N);
+let realT = 0, realOk = false, realZeroT = 0, realPeak = 60, bassAvg = 0;
+
+window.__fft = arr => {
+ if (!arr || arr.length < VIZ_N) return;
+ let sum = 0;
+ for (let i = 0; i < VIZ_N; i++) { realRaw[i] = arr[i]; sum += arr[i]; }
+ const now = performance.now();
+ realT = now;
+ if (sum > 6) { realOk = true; realZeroT = 0; }
+ else if (!realZeroT) realZeroT = now;
+ else if (now - realZeroT > 2500) realOk = false;
+};
 
 function readVizColors() {
  const st = getComputedStyle(document.documentElement);
@@ -975,6 +1015,32 @@ function vizLoop(ts) {
 }
 
 function updateLevels(t, dt) {
+ const real = PLAYING && realOk && (performance.now() - realT < 500);
+
+ if (real) {
+  let mx = 0;
+  for (let i = 0; i < VIZ_N; i++) if (realRaw[i] > mx) mx = realRaw[i];
+  realPeak = Math.max(realPeak * Math.exp(-dt * .25), mx, 40);
+
+  let bass = 0;
+  for (let i = 0; i < 8; i++) bass += realRaw[i];
+  bass /= 8 * realPeak;
+  bassAvg += (bass - bassAvg) * Math.min(1, dt * 2.5);
+  const kick = Math.max(0, Math.min(1, (bass - bassAvg) * 3.4));
+  vizBeat = Math.max(kick, vizBeat * Math.exp(-dt * 8));
+
+  let sum = 0;
+  for (let i = 0; i < VIZ_N; i++) {
+   const x = i / (VIZ_N - 1);
+   const v = Math.min(1, (realRaw[i] / realPeak) * (1 + x * .9));
+   const target = Math.pow(v, .9);
+   vizLvl[i] += (target - vizLvl[i]) * Math.min(1, dt * (target > vizLvl[i] ? 30 : 9));
+   sum += vizLvl[i];
+  }
+  vizEnergy = sum / VIZ_N;
+  return;
+ }
+
  const bpm = 112;
  const ph = (t * bpm / 60) % 1;
  const kick = PLAYING ? Math.exp(-ph * 5) : 0;
@@ -1132,6 +1198,11 @@ function drawViz(ts, dt) {
  c.clearRect(0, 0, W, H);
  const t = ts / 1000;
  updateLevels(t, dt);
+
+ if (!$('#player').hidden) {
+  $('#cover').style.scale = PLAYING ? (1 + vizBeat * .04).toFixed(4) : '1';
+ }
+
  if (PREFS.viz === 'bars') drawBars(c, W, H);
  else if (PREFS.viz === 'ring') drawRing(c, W, H, t);
  else if (PREFS.viz === 'wave') drawWave(c, W, H, t);
@@ -1200,12 +1271,14 @@ function bindWidgetEvents() {
   PLAYING = true;
   document.body.classList.add('playing');
   $('#bPlay').innerHTML = ic('pause');
+  setVizCapture(true);
   syncMedia();
  });
  WIDGET.bind(ev.PAUSE, () => {
   PLAYING = false;
   document.body.classList.remove('playing');
   $('#bPlay').innerHTML = ic('play');
+  setVizCapture(false);
   syncMedia();
  });
  WIDGET.bind(ev.FINISH, () => {
@@ -1871,6 +1944,7 @@ function bindEvents() {
 }
 
 async function init() {
+ try { if (typeof bridge.getInsets === 'function') applyInsets(bridge.getInsets()); } catch (e) {}
  applyPrefs();
  updateHero();
  bindEvents();
