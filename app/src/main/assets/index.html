@@ -95,7 +95,6 @@ header{display:flex;justify-content:flex-end;align-items:center;flex:none;paddin
 }
 .tools .ghost:active{background:rgba(255,255,255,.22)}
 .tools .ghost svg{width:1.15rem;height:1.15rem;fill:currentColor;display:block;flex:none;pointer-events:none}
-.tools .ghost::before,.tools .ghost::after{content:none}
 
 #hero{
  flex:1;display:grid;place-items:center;align-content:center;
@@ -194,35 +193,54 @@ header{display:flex;justify-content:flex-end;align-items:center;flex:none;paddin
 @media(max-height:600px){#heroSub,#heroChips{display:none}}
 @media(max-height:460px){#heroHead,#heroGreet{display:none}}
 
-#player{
- flex:1;display:grid;grid-template-columns:1fr;justify-items:center;align-content:center;
- gap:clamp(.7rem,2vh,1.2rem);min-height:0;min-width:0;padding:.4rem 0;
+/* ИСПРАВЛЕНИЕ: Прижимаем управление к низу экрана */
+#player {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding: .4rem 0;
 }
-#cover{
- width:min(58vw,34vh,17rem);aspect-ratio:1;border-radius:1.6rem;
- background:linear-gradient(135deg,var(--a1),var(--a2)) center/cover;
- border:1px solid rgba(255,255,255,.45);
- box-shadow:0 1.4rem 3.5rem -1rem var(--a1),0 0 0 5px rgba(255,255,255,.08),
-            inset 0 1px 2px rgba(255,255,255,.6);
- transition:transform .12s;
+#cover {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  width: min(58vw, 34vh, 17rem);
+  aspect-ratio: 1;
+  border-radius: 1.6rem;
+  background: linear-gradient(135deg, var(--a1), var(--a2)) center/cover;
+  border: 1px solid rgba(255,255,255,.45);
+  box-shadow: 0 1.4rem 3.5rem -1rem var(--a1), 0 0 0 5px rgba(255,255,255,.08), inset 0 1px 2px rgba(255,255,255,.6);
+  transition: transform .12s;
 }
 body.playing #cover{animation:float 6s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-.4rem)}}
 
-#meta{
- width:100%;display:grid;gap:.65rem;padding:1rem 1.1rem;border-radius:1.6rem;
- contain:layout style;
+#meta {
+  width: 100%;
+  display: grid;
+  gap: .65rem;
+  padding: 1rem 1.1rem;
+  border-radius: 1.6rem;
+  contain: layout style;
+  flex: none; /* Запрещаем сжатие */
 }
-#title{
- font-size:clamp(1.05rem,4.5vw,1.6rem);line-height:1.15;font-weight:700;
- overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+#title {
+  font-size: clamp(1.05rem, 4.5vw, 1.6rem);
+  line-height: 1.15;
+  font-weight: 700;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
-#artist{font-size:.95rem;color:var(--mut);margin-top:.15rem}
-#scLink{color:var(--mut);font-size:.78rem;text-decoration:none;display:inline-block}
-#scLink:active{color:var(--a1)}
+#artist { font-size: .95rem; color: var(--mut); margin-top: .15rem }
+#scLink { color: var(--mut); font-size: .78rem; text-decoration: none; display: inline-block }
+#scLink:active { color: var(--a1) }
 
-.row{display:flex;align-items:center;gap:.55rem}
-.time{font-variant-numeric:tabular-nums;color:var(--mut);font-size:.78rem;min-width:2.6rem;text-align:center}
+.row { display: flex; align-items: center; gap: .55rem }
+.time { font-variant-numeric: tabular-nums; color: var(--mut); font-size: .78rem; min-width: 2.6rem; text-align: center }
 
 input[type=range]{
  -webkit-appearance:none;appearance:none;height:.5rem;border-radius:99px;outline:0;cursor:pointer;
@@ -237,7 +255,15 @@ input[type=range]::-webkit-slider-thumb{
  box-shadow:0 0 .8rem var(--a1),inset 0 -2px 3px rgba(0,0,0,.15);
 }
 
-#controls{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;justify-content:center}
+#controls {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  flex: none; /* Запрещаем сжатие */
+  margin-top: auto; /* Дополнительная гарантия прижатия к низу */
+}
 .cb{
  width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid var(--gbd);flex:none;
  background:linear-gradient(135deg,var(--g1),var(--g2));color:var(--tx);
@@ -245,7 +271,6 @@ input[type=range]::-webkit-slider-thumb{
  padding:0;font:inherit;position:relative;transition:transform .15s,background .15s;
  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
 }
-.cb::before,.cb::after{content:none}
 .cb:active{transform:scale(.92)}
 .cb:hover{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff}
 .cb svg{width:1.15rem;height:1.15rem;fill:currentColor;display:block;flex:none;pointer-events:none}
@@ -456,18 +481,38 @@ input[type=range]::-webkit-slider-thumb{
  color:var(--mut);font-size:.78rem;font-variant-numeric:tabular-nums;flex:none;
 }
 
-@media (prefers-reduced-motion: reduce){
- *,*::before,*::after{
-  animation-duration:.001ms !important;
-  animation-iteration-count:1 !important;
-  transition-duration:.001ms !important;
- }
+/* --- Стили для караоке (текста песни) --- */
+#mLyrics { background: rgba(0,0,0,.85); z-index: 25; }
+#mLyrics .sheet {
+  width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh;
+  border-radius: 0; padding: 0; gap: 0;
+  background: rgba(10, 6, 32, 0.95);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  animation: none !important; border: 0;
+}
+.lyrics-header {
+  display: flex; align-items: center; padding: .7rem;
+  padding-top: calc(.7rem + env(safe-area-inset-top));
+  border-bottom: 1px solid rgba(255,255,255,.1);
+}
+.lyrics-header h2 { flex: 1; font-size: 1.1rem; text-align: center; }
+#lyricsContainer {
+  flex: 1; overflow-y: auto; padding: 2rem 1.5rem;
+  padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 1.2rem;
+  text-align: center; scroll-behavior: smooth;
+}
+.lyric-line {
+  font-size: 1.3rem; font-weight: 600; color: var(--mut);
+  transition: all 0.3s ease; opacity: 0.5; transform: scale(0.95);
+}
+.lyric-line.active {
+  color: var(--tx); opacity: 1; transform: scale(1.1);
+  text-shadow: 0 0 20px var(--a1), 0 0 40px var(--a2);
 }
 </style>
 </head>
 <body>
-
-<svg id="lgSvg" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs id="lgDefs"></defs></svg>
 <div id="bg"></div>
 <div id="mesh"><i></i><i></i><i></i></div>
 <div id="stars"></div>
@@ -475,427 +520,251 @@ input[type=range]::-webkit-slider-thumb{
 <canvas id="viz"></canvas>
 
 <div id="app">
- <header id="hd">
+ <header>
   <div class="tools glass">
    <button id="bSearch" class="ghost" title="Поиск"></button>
    <button id="bQ" class="ghost" title="Очередь" hidden></button>
-   <button id="bWave" class="ghost" title="Новая волна" hidden>Новая волна</button>
    <button id="bSet" class="ghost" title="Настройки"></button>
   </div>
  </header>
 
- <section id="hero">
+ <div id="hero">
   <div id="heroGreet"></div>
   <div class="orbwrap">
-   <button id="orb" title="Запустить">
-    <span class="o-in">
-     <i class="o-spin"></i>
-     <i class="o-b o-b1"></i>
-     <i class="o-b o-b2"></i>
-     <i class="o-b o-b3"></i>
-     <i class="o-gloss"></i>
-    </span>
-    <span class="o-lbl">
-     <span class="o-play"></span>
-     <b class="o-t">Запустить</b>
-    </span>
+   <button id="orb">
+    <div class="o-in">
+     <div class="o-b o-b1"></div>
+     <div class="o-b o-b2"></div>
+     <div class="o-b o-b3"></div>
+     <div class="o-spin"></div>
+     <div class="o-gloss"></div>
+     <div class="o-lbl">
+      <div class="o-play"></div>
+      <div class="o-t">Собрать волну</div>
+     </div>
+    </div>
    </button>
   </div>
   <div id="heroHead">
-   <h1 id="heroTitle">Моя волна</h1>
-   <p id="heroSub">Бесконечный поток новой музыки, собранный из твоих лайков</p>
+   <div id="heroTitle">Моя волна</div>
+   <div id="heroSub">Бесконечный поток музыки на основе твоих вкусов</div>
   </div>
   <div id="heroChips">
-   <span class="hc" id="hcLikes">♥ 0 лайков</span>
-   <span class="hc">40 новых треков за раз</span>
+   <div class="hc" id="hcLikes">♥ 0 лайков</div>
   </div>
-  <p id="heroNote"></p>
- </section>
+  <div id="heroNote"></div>
+ </div>
 
- <section id="player" hidden>
+ <div id="player" hidden>
   <div id="cover"></div>
   <div id="meta" class="glass">
-   <div>
-    <div id="title"></div>
-    <div id="artist"></div>
-   </div>
-   <a id="scLink" target="_blank" rel="noopener">Открыть на SoundCloud</a>
+   <div id="title"></div>
+   <div id="artist"></div>
+   <a id="scLink" href="#" target="_blank">Открыть в SoundCloud ↗</a>
    <div class="row">
     <span class="time" id="tCur">0:00</span>
     <input type="range" id="seek" min="0" max="1000" value="0">
     <span class="time" id="tTot">0:00</span>
    </div>
-   <div id="controls">
-    <button class="cb" id="bPrev" title="Назад"></button>
-    <button class="cb" id="bPlay" title="Пауза / играть"></button>
-    <button class="cb" id="bNext" title="Дальше"></button>
-    <div class="vol">
-     <button class="cb" id="bMute" title="Звук"></button>
-     <input type="range" id="vol" min="0" max="100" value="80">
-     <button class="cb" id="bLike" title="Лайк"></button>
-    </div>
-   </div>
   </div>
- </section>
-
- <aside id="queue" hidden>
-  <h3>Очередь</h3>
-  <ol id="list"></ol>
- </aside>
-</div>
-
-<iframe id="sc" allow="autoplay" title="SoundCloud player"></iframe>
-<div id="toast"></div>
-
-<div class="modal" id="mSet" hidden>
- <div class="sheet" role="dialog" aria-label="Настройки">
-  <div class="sheet-head">
-   <h2>Настройки</h2>
-   <button class="cb" id="bClose" title="Закрыть" style="width:2.2rem;height:2.2rem"></button>
-  </div>
-
-  <div class="seg" id="tabs">
-   <i class="seg-ind" id="segInd"></i>
-   <button data-tab="t" class="on">Оформление</button>
-   <button data-tab="g">Стекло</button>
-   <button data-tab="a">Аккаунт</button>
-  </div>
-
-  <div class="sheet-body">
-   <div class="pane" data-pane="t">
-    <h4>Цветовая тема</h4>
-    <div class="grp"><div class="it"><div class="tgrid" id="tgrid"></div></div></div>
-
-    <h4>Фон</h4>
-    <div class="grp">
-     <div class="it">
-      <div class="chips">
-       <button class="chip" data-bg="cover">Обложка трека</button>
-       <button class="chip" data-bg="mesh">Живой градиент</button>
-       <button class="chip" data-bg="stars">Звёзды</button>
-       <button class="chip" data-bg="custom">Своя картинка</button>
-       <button class="chip" data-bg="solid">Однотонный</button>
-      </div>
-      <div class="chips">
-       <button class="chip" id="bPick">Выбрать картинку…</button>
-       <button class="chip" id="bBgDel">Убрать свою</button>
-      </div>
-      <input type="file" id="fileBg" accept="image/*" hidden>
-     </div>
-     <div class="it">
-      <div class="top"><span>Затемнение фона</span><b id="vDim">35%</b></div>
-      <input type="range" id="rDim" min="0" max="90" value="35">
-     </div>
-     <div class="it">
-      <div class="top"><span>Размытие фона</span><b id="vBgb">60 px</b></div>
-      <input type="range" id="rBgb" min="0" max="120" value="60">
-     </div>
-    </div>
-
-    <h4>Эффект под музыку</h4>
-    <div class="grp"><div class="it"><div class="chips">
-     <button class="chip" data-viz="bars">Столбики</button>
-     <button class="chip" data-viz="ring">Кольцо</button>
-     <button class="chip" data-viz="wave">Волны</button>
-     <button class="chip" data-viz="particles">Частицы</button>
-     <button class="chip" data-viz="off">Выкл</button>
-    </div></div></div>
-   </div>
-
-   <div class="pane" data-pane="g" hidden>
-    <h4>Готовые стили</h4>
-    <div class="grp"><div class="it">
-     <div class="chips" id="presets"></div>
-     <small>«Liquid Glass» — прозрачное стекло с яркими бликами по краям. Всё можно подкрутить ниже.</small>
-    </div></div>
-
-    <h4>Материал</h4>
-    <div class="grp">
-     <div class="it">
-      <div class="top"><span>Размытие стекла</span><b id="vGlass">10 px</b></div>
-      <input type="range" id="rGlass" min="0" max="40" value="10">
-     </div>
-     <div class="it">
-      <div class="top"><span>Насыщенность</span><b id="vSat">160%</b></div>
-      <input type="range" id="rSat" min="100" max="250" step="10" value="160">
-     </div>
-     <div class="it">
-      <div class="top"><span>Блеск краёв</span><b id="vSpec">85%</b></div>
-      <input type="range" id="rSpec" min="0" max="100" value="85">
-     </div>
-     <div class="it">
-      <div class="top"><span>Плотность панелей</span><b id="vPan">25%</b></div>
-      <input type="range" id="rPan" min="0" max="100" value="25">
-     </div>
-    </div>
-
-    <h4>Производительность</h4>
-    <div class="grp">
-     <div class="it">
-      <div class="top">
-       <span>Отключить размытие (быстрее)</span>
-       <label class="switch"><input type="checkbox" id="cGlassOff"><span></span></label>
-      </div>
-      <small>Полностью выключает backdrop-filter. Заметно ускоряет на слабых телефонах.</small>
-     </div>
-    </div>
-   </div>
-
-   <div class="pane" data-pane="a" hidden>
-    <h4>Вход через SoundCloud</h4>
-    <div class="grp">
-     <div class="it">
-      <button class="chip on" id="bLogin" type="button">Войти через SoundCloud</button>
-      <small>Откроется страница входа SoundCloud. После успешного входа вернёмся обратно автоматически.</small>
-     </div>
-     <div class="it">
-      <button class="chip" id="bLogout" type="button">Выйти из аккаунта</button>
-     </div>
-    </div>
-
-    <h4>Или по ссылке на профиль (без входа)</h4>
-    <div class="grp">
-     <div class="it">
-      <label style="font-size:.8rem;color:var(--mut);display:grid;gap:.35rem">
-       Ссылка на твой профиль
-       <input type="text" id="inUser" placeholder="soundcloud.com/имя" autocomplete="off">
-      </label>
-      <button class="chip" id="bUser" type="button">Подключить по ссылке</button>
-      <small>Можно собирать волну из публичных лайков, не заходя в аккаунт.</small>
-     </div>
-    </div>
-
-    <div class="grp">
-     <div class="it">
-      <div id="cfgMsg"></div>
-      <small id="cfgUser"></small>
-     </div>
-    </div>
-
-    <p class="hint">
-     Визуализация имитирует ритм и не анализирует настоящий звук:
-     виджет SoundCloud не отдаёт аудио для анализа.
-    </p>
+  <div id="controls">
+   <button id="bPrev" class="cb" title="Назад"></button>
+   <button id="bPlay" class="cb" title="Играть/Пауза"></button>
+   <button id="bNext" class="cb" title="Дальше"></button>
+   <button id="bLyrics" class="cb" title="Текст песни">
+    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM6 20V4h5v7h7v9H6z"/></svg>
+   </button>
+   <button id="bLike" class="cb" title="Лайк"></button>
+   <div class="vol">
+    <button id="bMute" class="cb" title="Громкость"></button>
+    <input type="range" id="vol" min="0" max="100" value="80">
    </div>
   </div>
  </div>
 </div>
 
-<div class="modal" id="mSearch" hidden>
- <div class="sheet search-sheet">
+<ul id="queue" class="glass" hidden>
+ <h3>Очередь воспроизведения</h3>
+ <ul id="list"></ul>
+ <button id="bWave" class="chip" style="margin-top:.5rem;width:100%;text-align:center">Обновить волну</button>
+</ul>
+
+<iframe id="sc"></iframe>
+<div id="toast"></div>
+
+<div id="mSet" class="modal" hidden>
+ <div class="sheet">
+  <div class="sheet-head">
+   <h2>Настройки</h2>
+   <button id="bClose" class="cb" style="width:2.4rem;height:2.4rem"></button>
+  </div>
+  <div class="seg" id="tabs">
+   <div class="seg-ind" id="segInd"></div>
+   <button class="on" data-tab="look">Внешний вид</button>
+   <button data-tab="account">Аккаунт</button>
+  </div>
+  <div class="sheet-body">
+   <div class="pane" data-pane="look">
+    <div class="card">
+     <h4>Тема</h4>
+     <div class="tgrid" id="tgrid"></div>
+    </div>
+    <div class="card">
+     <h4>Фон</h4>
+     <div class="chips">
+      <button class="chip" data-bg="solid">Сплошной</button>
+      <button class="chip" data-bg="mesh">Градиент</button>
+      <button class="chip" data-bg="stars">Звёзды</button>
+      <button class="chip" data-bg="cover">Обложка</button>
+      <button class="chip" data-bg="custom">Свой</button>
+     </div>
+     <input type="file" id="fileBg" accept="image/*" hidden>
+     <div style="display:flex;gap:.5rem;margin-top:.5rem">
+      <button id="bPick" class="chip" style="flex:1">Выбрать файл</button>
+      <button id="bBgDel" class="chip" style="flex:1">Сбросить</button>
+     </div>
+    </div>
+    <div class="card">
+     <h4>Визуализация</h4>
+     <div class="chips">
+      <button class="chip" data-viz="off">Выкл</button>
+      <button class="chip" data-viz="ring">Кольцо</button>
+      <button class="chip" data-viz="bars">Столбцы</button>
+      <button class="chip" data-viz="wave">Волна</button>
+      <button class="chip" data-viz="particles">Частицы</button>
+     </div>
+    </div>
+    <div class="card">
+     <h4>Эффекты стекла</h4>
+     <div id="presets" class="chips" style="margin-bottom:.5rem"></div>
+     <div class="grp">
+      <div class="it">
+       <div class="top"><span>Затемнение</span><b id="vDim">35%</b></div>
+       <input type="range" id="rDim" min="0" max="80" value="35">
+      </div>
+      <div class="it">
+       <div class="top"><span>Размытие фона</span><b id="vBgb">60 px</b></div>
+       <input type="range" id="rBgb" min="0" max="100" value="60">
+      </div>
+      <div class="it">
+       <div class="top"><span>Размытие стекла</span><b id="vGlass">10 px</b></div>
+       <input type="range" id="rGlass" min="0" max="40" value="10">
+      </div>
+      <div class="it">
+       <div class="top"><span>Насыщенность</span><b id="vSat">160%</b></div>
+       <input type="range" id="rSat" min="50" max="300" value="160">
+      </div>
+      <div class="it">
+       <div class="top"><span>Блеск границ</span><b id="vSpec">85%</b></div>
+       <input type="range" id="rSpec" min="0" max="100" value="85">
+      </div>
+      <div class="it">
+       <div class="top"><span>Прозрачность</span><b id="vPan">25%</b></div>
+       <input type="range" id="rPan" min="0" max="100" value="25">
+      </div>
+      <div class="it">
+       <label class="switch">
+        <input type="checkbox" id="cGlassOff">
+        <span></span>
+       </label>
+       <div style="flex:1">
+        <div class="top"><span>Отключить стекло</span></div>
+        <small>Ускоряет работу на слабых устройствах</small>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+   <div class="pane" data-pane="account" hidden>
+    <div class="card">
+     <h4>Способ подключения</h4>
+     <div class="grp">
+      <div class="it">
+       <button id="bLogin" class="chip" style="width:100%;text-align:center;font-size:1rem;padding:.8rem">
+        Войти через SoundCloud (полный доступ)
+       </button>
+       <small class="hint">Откроется браузер. После входа приложение автоматически вернётся сюда и сохранит сессию.</small>
+      </div>
+      <div class="it">
+       <div class="top"><span>Или введите ссылку на профиль</span></div>
+       <div style="display:flex;gap:.5rem;margin-top:.5rem">
+        <input type="text" id="inUser" placeholder="https://soundcloud.com/username">
+        <button id="bUser" class="chip">OK</button>
+       </div>
+       <small class="hint">Только чтение. Позволяет строить волну на основе ваших публичных лайков.</small>
+      </div>
+     </div>
+     <div class="card" style="margin-top:1rem">
+      <h4>Статус</h4>
+      <div class="grp">
+       <div class="it">
+        <div class="top"><span id="cfgUser">Не подключён</span></div>
+        <small id="cfgMsg"></small>
+       </div>
+       <div class="it">
+        <button id="bLogout" class="chip" style="width:100%;text-align:center;color:#ff4d79">
+         Выйти и очистить данные
+        </button>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div id="mSearch" class="modal" hidden>
+ <div class="sheet">
   <div class="search-bar">
-   <input type="search" id="searchInput" placeholder="Трек, исполнитель…" autocomplete="off" enterkeyhint="search">
-   <button class="cb" id="bSearchClose" title="Закрыть"></button>
+   <button id="bSearchClose" class="cb"></button>
+   <input type="text" id="searchInput" placeholder="Название трека или исполнитель" autocomplete="off">
   </div>
   <div class="search-body">
    <div id="searchState" class="search-state"></div>
-   <ol id="searchResults"></ol>
+   <ul id="searchResults"></ul>
   </div>
  </div>
+</div>
+
+<!-- Модальное окно караоке -->
+<div id="mLyrics" class="modal" hidden>
+  <div class="sheet">
+    <div class="lyrics-header">
+      <button id="bLyricsClose" class="cb" style="width:2.4rem;height:2.4rem">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+      <h2>Текст песни</h2>
+      <div style="width:2.4rem"></div>
+    </div>
+    <div id="lyricsContainer">
+      <div class="search-state">Загрузка текста...</div>
+    </div>
+  </div>
 </div>
 
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>
-'use strict';
-
-const API = 'https://api-v2.soundcloud.com';
-const WAVE_SIZE = 40;
-const SEEDS = 20;
-const NOISE = /remix|rmx|edit|bootleg|flip|vip|mashup|rework|refix|cover|version|remaster|slowed|sped ?up|speed ?up|reverb|nightcore|extended|radio|instrumental|acoustic|live|mix|remake/i;
-
-const THEMES = [
- ['neon','Неон','#220b46','#b44cff','#ff3d9a'],
- ['yandex','Жёлтая','#1d1b12','#ffdb4d','#ff6a2b'],
- ['vk','Синяя','#10305c','#4a90ff','#2fd0ff'],
- ['aurora','Аврора','#08303a','#3dffb0','#4d8dff'],
- ['sunset','Закат','#4a1424','#ff8a3d','#ff3d6e'],
- ['ocean','Океан','#06394d','#22d3ee','#3b82f6'],
- ['rose','Роза','#4a1636','#ff7eb6','#ffb86b'],
- ['forest','Лес','#123420','#7cff6b','#2dd4a7'],
- ['cyber','Кибер','#0b1020','#00e68a','#ff2bd6'],
- ['midnight','Полночь','#141c4a','#f5b83d','#6c7bff'],
- ['mono','Графит','#2a2a30','#8d95aa','#cfd3de'],
- ['light','Светлая','#dfe2f4','#6a5cff','#ff5c9a'],
-];
-
-const GLASS_PRESETS = [
- ['ios','Liquid Glass',{glass:14, sat:190, dim:35, spec:85, pan:42}],
- ['clear','Прозрачное',{glass:6, sat:160, dim:50, spec:95, pan:20}],
- ['frost','Матовое',{glass:28, sat:170, dim:30, spec:55, pan:58}],
- ['classic','Классика',{glass:22, sat:190, dim:35, spec:50, pan:60}],
-];
-
-const DEF_PREFS = {
- theme:'neon', bg:'cover', viz:'bars', volume:80,
- dim:35, bgb:60, glass:10, sat:160, spec:85, pan:25, glassOff:false,
+const $ = (s, p = document) => p.querySelector(s);
+const $$ = (s, p = document) => [...p.querySelectorAll(s)];
+const E = (tag, cls = '', text = '') => {
+ const el = document.createElement(tag);
+ if (cls) el.className = cls;
+ if (text) el.textContent = text;
+ return el;
 };
-
-const IC = {
- prev:'<path d="M6 5h2.2v14H6zM19 5.5v13L9.5 12z"/>',
- next:'<path d="M15.8 5H18v14h-2.2zM5 5.5v13L14.5 12z"/>',
- play:'<path d="M8 5.2v13.6L19 12z"/>',
- pause:'<path d="M7 5h3.8v14H7zM13.2 5H17v14h-3.8z"/>',
- vol:'<path d="M4 9.5v5h3.5l4.5 3.8V5.7L7.5 9.5z"/><path d="M15 9a4 4 0 0 1 0 6M17.4 6.6a7.5 7.5 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
- mute:'<path d="M4 9.5v5h3.5l4.5 3.8V5.7L7.5 9.5z"/><path d="M15.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
- heart:'<path d="M12 20.5l-1.2-1.1C6 15.2 3 12.5 3 9.2 3 6.6 5 4.7 7.5 4.7c1.5 0 3 .7 4.5 1.9 1.5-1.2 3-1.9 4.5-1.9 2.5 0 4.5 1.9 4.5 4.5 0 3.3-3 6-7.8 10.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
- heartOn:'<path d="M12 20.5l-1.2-1.1C6 15.2 3 12.5 3 9.2 3 6.6 5 4.7 7.5 4.7c1.5 0 3 .7 4.5 1.9 1.5-1.2 3-1.9 4.5-1.9 2.5 0 4.5 1.9 4.5 4.5 0 3.3-3 6-7.8 10.2z"/>',
- list:'<path d="M5 7h14M5 12h14M5 17h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
- close:'<path d="M6.5 6.5l11 11m0-11l-11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
- gear:'<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>',
- search:'<path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/>',
-};
-
-const $ = s => document.querySelector(s);
-const $$ = s => document.querySelectorAll(s);
-const E = (t, c, x) => {
- const e = document.createElement(t);
- if (c) e.className = c;
- if (x !== undefined) e.textContent = x;
- return e;
-};
-const ic = n => '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>';
 
 const store = {
- get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
- set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
- del(k) { try { localStorage.removeItem(k); } catch {} },
+ get: (k, def) => { try { return JSON.parse(localStorage.getItem('scw_' + k)) ?? def; } catch { return def; } },
+ set: (k, v) => localStorage.setItem('scw_' + k, JSON.stringify(v)),
+ del: (k) => localStorage.removeItem('scw_' + k)
 };
-
-function fmtTime(sec) {
- sec = Math.max(0, Math.floor(sec || 0));
- const m = Math.floor(sec / 60), s = sec % 60;
- return m + ':' + String(s).padStart(2, '0');
-}
-
-function toast(msg, err) {
- const t = $('#toast');
- t.textContent = msg;
- t.classList.toggle('err', !!err);
- t.classList.add('show');
- clearTimeout(toast._t);
- toast._t = setTimeout(() => t.classList.remove('show'), 2800);
-}
-
-function artUrl(t, size) {
- if (!t.art) return '';
- return t.art.replace('-large', '-t' + (size || 500));
-}
-
-function normKey(title) {
- let t = (title || '').toLowerCase();
- t = t.replace(/[\(\[\{].*?[\)\]\}]/g, ' ');
- t = t.replace(/\b(feat|ft)\b.*/g, ' ');
- const parts = t.split(/\s[-–—]\s/);
- const keep = parts.filter(p => !NOISE.test(p));
- t = (keep.length ? keep[keep.length - 1] : parts[parts.length - 1]) || t;
- t = t.replace(new RegExp(NOISE.source, 'g'), ' ');
- return t.replace(/[\W_]+/g, '');
-}
-
-const bridge = {
- _pending: {},
- _n: 0,
- call(method, path, params, body) {
-  return new Promise((resolve, reject) => {
-   const id = 'r' + (++this._n);
-   this._pending[id] = { resolve, reject };
-   try {
-    SCBridge.request(id, method, path, JSON.stringify(params || {}), body ? JSON.stringify(body) : 'null');
-   } catch (e) { reject(e); }
-  });
- },
- _result(id, payload) {
-  const p = this._pending[id];
-  if (!p) return;
-  delete this._pending[id];
-  if (payload.status >= 200 && payload.status < 300) {
-   try { p.resolve(JSON.parse(payload.body)); } catch { p.resolve(payload.body); }
-  } else {
-   let msg = 'HTTP ' + payload.status;
-   try {
-    const j = JSON.parse(payload.body);
-    msg += ': ' + (j.error || j.message || '');
-   } catch {}
-   p.reject(new Error(msg));
-  }
- },
- fetchClientId() {
-  return new Promise((resolve, reject) => {
-   const id = 'c' + (++this._n);
-   this._pending[id] = { resolve, reject };
-   try { SCBridge.fetchClientId(id); } catch (e) { reject(e); }
-  });
- },
- getToken() {
-  return new Promise((resolve, reject) => {
-   const id = 't' + (++this._n);
-   this._pending[id] = { resolve, reject };
-   try { SCBridge.getToken(id); } catch (e) { reject(e); }
-  });
- },
- startLogin() { try { SCBridge.startLogin(); } catch {} },
- clearCookies() { try { SCBridge.clearCookies(); } catch {} },
- updateMedia(title, artist, artUrl, durationMs, liked, playing) {
-  try { SCBridge.updateMedia(title, artist, artUrl, durationMs, liked, playing); } catch {}
- },
-};
-window.__bridgeResult = (id, payload) => bridge._result(id, payload);
 
 let CFG = store.get('cfg', { client_id: '', token: '', name: '', user: '' });
-let SYNC_OK = true;
-
-async function ensureClientId() {
- if (CFG.client_id) return CFG.client_id;
- const cid = (await bridge.fetchClientId()).client_id;
- if (!cid) throw new Error('Не удалось получить client_id с сайта SoundCloud');
- CFG.client_id = cid;
- store.set('cfg', CFG);
- return cid;
-}
-
-async function scReq(method, path, params, body) {
- await ensureClientId();
- const q = { client_id: CFG.client_id, ...(params || {}) };
- if (CFG.token) q.Authorization = 'OAuth ' + CFG.token;
- return bridge.call(method, path, q, body);
-}
-
-async function scMe() {
- if (CFG.token) return scReq('GET', '/me');
- return scReq('GET', '/resolve', { url: CFG.user });
-}
-
-async function scPaged(path, params, limitItems) {
- const out = [];
- let url = path;
- let p = { ...(params || {}), limit: 200 };
- const limit = limitItems || 1000;
- while (url && out.length < limit) {
-  const d = await scReq('GET', url, p);
-  out.push(...(d.collection || []));
-  url = d.next_href;
-  p = {};
- }
- return out.slice(0, limit);
-}
-
-async function scLikes(uid) {
- return scPaged(`/users/${uid}/track_likes`, { limit: 200 }, 600);
-}
-
-async function scRelated(trackId) {
- try {
-  const d = await scReq('GET', `/tracks/${trackId}/related`, { limit: 25 });
-  return d.collection || [];
- } catch { return []; }
-}
-
-async function scSearch(query, limit) {
- const d = await scReq('GET', '/search/tracks', { q: query, limit: limit || 30 });
- return d.collection || [];
-}
-
-let PREFS = { ...DEF_PREFS, ...store.get('prefs', {}) };
+let PREFS = store.get('prefs', {
+ theme: 'neon', bg: 'mesh', viz: 'ring', volume: 80,
+ dim: 35, bgb: 60, glass: 10, sat: 160, spec: 85, pan: 25, glassOff: false
+});
 let CUSTOM_BG = store.get('customBg', '');
 let LIKED = new Set(store.get('liked', []));
 let QUEUE = [];
@@ -905,6 +774,136 @@ let WIDGET = null;
 let SEEKING = false;
 let BUSY = false;
 let LOGIN_CHECKED = false;
+let SYNC_OK = true;
+const SEEDS = 12, WAVE_SIZE = 30;
+
+const THEMES = [
+ ['neon','Неон','#220b46','#b44cff','#ff3d9a'],
+ ['yandex','Яндекс','#1d1b12','#ffdb4d','#ff6a2b'],
+ ['vk','VK','#10305c','#4a90ff','#2fd0ff'],
+ ['aurora','Аврора','#08303a','#3dffb0','#4d8dff'],
+ ['sunset','Закат','#4a1424','#ff8a3d','#ff3d6e'],
+ ['ocean','Океан','#06394d','#22d3ee','#3b82f6'],
+ ['rose','Роза','#4a1636','#ff7eb6','#ffb86b'],
+ ['forest','Лес','#123420','#7cff6b','#2dd4a7'],
+ ['cyber','Кибер','#0b1020','#00e68a','#ff2bd6'],
+ ['midnight','Полночь','#141c4a','#f5b83d','#6c7bff'],
+ ['mono','Моно','#2a2a30','#8d95aa','#cfd3de'],
+ ['light','Свет','#dfe2f4','#6a5cff','#ff5c9a']
+];
+const GLASS_PRESETS = [
+ ['default','Стандарт', {dim:35,bgb:60,glass:10,sat:160,spec:85,pan:25,glassOff:false}],
+ ['strong','Глубокое', {dim:50,bgb:80,glass:20,sat:180,spec:95,pan:35,glassOff:false}],
+ ['light','Лёгкое', {dim:15,bgb:30,glass:6,sat:120,spec:60,pan:15,glassOff:false}],
+ ['flat','Плоское', {dim:80,bgb:0,glass:0,sat:100,spec:0,pan:0,glassOff:true}]
+];
+
+const ic = {
+ play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+ pause: '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>',
+ prev: '<svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>',
+ next: '<svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>',
+ heart: '<svg viewBox="0 0 24 24"><path d="M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z"/></svg>',
+ heartOn: '<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
+ gear: '<svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>',
+ list: '<svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>',
+ search: '<svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>',
+ close: '<svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
+ vol: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>',
+ mute: '<svg viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73 4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>'
+};
+
+const fmtTime = s => {
+ if (!isFinite(s) || s < 0) return '0:00';
+ const m = Math.floor(s / 60);
+ const sec = Math.floor(s % 60);
+ return m + ':' + (sec < 10 ? '0' : '') + sec;
+};
+
+const toast = (msg, err = false) => {
+ const t = $('#toast');
+ t.textContent = msg;
+ t.className = 'show' + (err ? ' err' : '');
+ clearTimeout(t._t);
+ t._t = setTimeout(() => t.className = '', 3500);
+};
+
+// ИСПРАВЛЕНИЕ: Принудительный HTTPS и корректная замена размеров для SoundCloud
+function artUrl(t, size) {
+ if (!t || !t.art) return '';
+ let url = t.art;
+ if (url.includes('default')) return url.replace('http://', 'https://');
+ url = url.replace(/-large|-\d+x\d+|-\d{2,4}/g, '-t' + size);
+ return url.replace('http://', 'https://');
+}
+
+function normKey(s) {
+ return (s || '').toLowerCase().replace(/[^a-zа-яё0-9]/g, '');
+}
+
+async function scReq(method, path, params = {}, body = null) {
+ return new Promise((resolve, reject) => {
+  const id = 'r' + Math.random().toString(36).slice(2);
+  const p = { ...params };
+  if (CFG.client_id) p.client_id = CFG.client_id;
+  if (CFG.token) p.Authorization = 'OAuth ' + CFG.token;
+  
+  window.__bridgeResult = (rid, data) => {
+   if (rid !== id) return;
+   if (data.status >= 200 && data.status < 300) {
+    try { resolve(JSON.parse(data.body)); } catch { resolve(data.body); }
+   } else {
+    reject(new Error(`HTTP ${data.status}: ${data.body}`));
+   }
+  };
+  bridge.request(id, method, path, JSON.stringify(p), body ? JSON.stringify(body) : 'null');
+ });
+}
+
+async function ensureClientId() {
+ if (CFG.client_id) return CFG.client_id;
+ return new Promise((resolve, reject) => {
+  const id = 'cid' + Math.random().toString(36).slice(2);
+  window.__bridgeResult = (rid, data) => {
+   if (rid !== id) return;
+   try {
+    const res = JSON.parse(data.body);
+    if (res.client_id) {
+     CFG.client_id = res.client_id;
+     store.set('cfg', CFG);
+     resolve(res.client_id);
+    } else reject(new Error('CID not found'));
+   } catch { reject(new Error('Parse error')); }
+  };
+  bridge.fetchClientId(id);
+ });
+}
+
+async function scMe() {
+ if (CFG.token) return scReq('GET', '/me');
+ if (CFG.user) {
+  const url = CFG.user.replace('https://soundcloud.com/', '');
+  return scReq('GET', '/resolve', { url: 'https://soundcloud.com/' + url });
+ }
+ throw new Error('Нет данных для авторизации');
+}
+
+async function scLikes(uid) {
+ const res = await scReq('GET', `/users/${uid}/track_likes`, { limit: 200 });
+ return res.collection || [];
+}
+
+async function scRelated(trackId) {
+ try {
+  const res = await scReq('GET', `/tracks/${trackId}/related`, { limit: 20 });
+  return res.collection || [];
+ } catch { return []; }
+}
+
+async function scSearch(q, limit = 30) {
+ const res = await scReq('GET', '/search/tracks', { q, limit, filter: 'streamable' });
+ return res.collection || [];
+}
 
 function syncMedia() {
  try {
@@ -1055,8 +1054,6 @@ function vizLoop(ts) {
  drawViz(ts, dt);
 }
 
-/* Звук из плеера SoundCloud (iframe) недоступен для анализа,
-   поэтому уровни — стилизованный «ритм»: удары, лёгкая случайность, плавное затухание. */
 function updateLevels(t, dt) {
  const bpm = 112;
  const ph = (t * bpm / 60) % 1;
@@ -1077,7 +1074,6 @@ function updateLevels(t, dt) {
  vizEnergy = sum / VIZ_N;
 }
 
-/* Расстояние от центра до границы скруглённого прямоугольника вдоль луча (dx,dy). */
 function rrDist(dx, dy, hw, hh, r) {
  const bx = hw - r, by = hh - r;
  let lo = 0, hi = Math.max(hw, hh) * 2 + 10;
@@ -1090,7 +1086,6 @@ function rrDist(dx, dy, hw, hh, r) {
  return lo;
 }
 
-/* Где рисовать кольцо: вокруг обложки (плеер) или шара (стартовый экран). */
 function vizAnchor() {
  const pl = $('#player');
  const el = (pl && !pl.hidden) ? $('#cover') : $('#orb');
@@ -1119,7 +1114,6 @@ function drawRing(c, W, H, t) {
   dist[k] = rrDist(Math.cos(ang), Math.sin(ang), a.hw, a.hh, a.r);
  }
 
- // тонкий контур, повторяющий форму обложки, пульсирует в такт
  c.lineJoin = 'round';
  c.beginPath();
  for (let k = 0; k <= NS; k++) {
@@ -1134,7 +1128,6 @@ function drawRing(c, W, H, t) {
  c.lineWidth = 1.5 + vizBeat * 2.5;
  c.stroke();
 
- // лучи
  c.lineCap = 'round';
  c.lineWidth = Math.max(2.5, m * .035);
  for (let i = 0; i < NB; i++) {
@@ -1259,6 +1252,7 @@ function updateNow() {
  $('#title').textContent = t.title;
  $('#artist').textContent = t.artist;
  $('#scLink').href = t.url;
+ // ИСПРАВЛЕНИЕ: Гарантированное обновление обложки при смене трека
  $('#cover').style.backgroundImage = t.art ? `url("${artUrl(t, 500)}")` : '';
  $('#tTot').textContent = fmtTime(t.dur / 1000);
  $('#bLike').innerHTML = LIKED.has(t.id) ? ic('heartOn') : ic('heart');
@@ -1324,12 +1318,17 @@ async function playCurrent() {
 }
 
 function nextTrack() {
+ stopLyricsSync(); // Остановить синхронизацию текста при смене трека
  if (IDX + 1 < QUEUE.length) { IDX++; playCurrent(); }
  else { buildWave(); }
+ // Если окно текста открыто, перезагрузить текст для нового трека
+ if (!$('#mLyrics').hidden) fetchAndShowLyrics();
 }
 
 function prevTrack() {
+ stopLyricsSync();
  if (IDX > 0) { IDX--; playCurrent(); }
+ if (!$('#mLyrics').hidden) fetchAndShowLyrics();
 }
 
 async function toggleLike() {
@@ -1650,6 +1649,111 @@ function bindSlider(sel, apply, vsel, unit) {
  });
 }
 
+// --- ЛОГИКА КАРАОКЕ ---
+let LYRICS_DATA = [];
+let LYRICS_TIMER = null;
+
+async function fetchAndShowLyrics() {
+ const t = QUEUE[IDX];
+ if (!t) return;
+ toast('Ищу текст...');
+ const container = $('#lyricsContainer');
+ container.innerHTML = '<div class="search-state">Загрузка...</div>';
+ $('#mLyrics').hidden = false;
+
+ try {
+  const url = `https://lrclib.net/api/get?artist_name=${encodeURIComponent(t.artist)}&track_name=${encodeURIComponent(t.title)}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Текст не найден');
+  const data = await res.json();
+  
+  LYRICS_DATA = parseLRC(data.syncedLyrics || data.plainLyrics);
+  renderLyrics();
+  startLyricsSync();
+ } catch (e) {
+  container.innerHTML = `<div class="search-state">Текст не найден или недоступен<br><small>${e.message}</small></div>`;
+ }
+}
+
+function parseLRC(text) {
+ if (!text) return [];
+ const lines = text.split('\n');
+ const parsed = [];
+ const regex = /^\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/;
+ for (const line of lines) {
+  const match = line.match(regex);
+  if (match) {
+   const min = parseInt(match[1], 10);
+   const sec = parseInt(match[2], 10);
+   const ms = parseInt(match[3].padEnd(3, '0'), 10);
+   const time = min * 60 + sec + ms / 1000;
+   const txt = match[4].trim();
+   if (txt) parsed.push({ time, text: txt });
+  } else if (line.trim()) {
+   const lastTime = parsed.length > 0 ? parsed[parsed.length-1].time + 3 : 0;
+   parsed.push({ time: lastTime, text: line.trim() });
+  }
+ }
+ return parsed;
+}
+
+function renderLyrics() {
+ const container = $('#lyricsContainer');
+ container.innerHTML = '';
+ if (LYRICS_DATA.length === 0) {
+  container.innerHTML = '<div class="search-state">Текст не найден</div>';
+  return;
+ }
+ LYRICS_DATA.forEach((line, i) => {
+  const div = E('div', 'lyric-line');
+  div.textContent = line.text;
+  div.dataset.time = line.time;
+  div.dataset.index = i;
+  container.appendChild(div);
+ });
+}
+
+function startLyricsSync() {
+ stopLyricsSync();
+ LYRICS_TIMER = setInterval(() => {
+  if (!WIDGET || !PLAYING) return;
+  WIDGET.getPosition(pos => {
+   highlightLyric(pos / 1000);
+  });
+ }, 200);
+}
+
+function stopLyricsSync() {
+ if (LYRICS_TIMER) {
+  clearInterval(LYRICS_TIMER);
+  LYRICS_TIMER = null;
+ }
+}
+
+function highlightLyric(time) {
+ let activeIndex = -1;
+ for (let i = 0; i < LYRICS_DATA.length; i++) {
+  if (time >= LYRICS_DATA[i].time) {
+   activeIndex = i;
+  } else {
+   break;
+  }
+ }
+ 
+ const container = $('#lyricsContainer');
+ const lines = container.querySelectorAll('.lyric-line');
+ lines.forEach((line, i) => {
+  if (i === activeIndex) {
+   line.classList.add('active');
+   // Плавная прокрутка к активной строке
+   line.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } else {
+   line.classList.remove('active');
+  }
+ });
+}
+// ----------------------
+
 function bindEvents() {
  $('#bSet').innerHTML = ic('gear');
  $('#bQ').innerHTML = ic('list');
@@ -1796,6 +1900,19 @@ function bindEvents() {
  $('#bLogin').onclick = doLogin;
  $('#bLogout').onclick = doLogout;
  $('#bUser').onclick = connectByProfile;
+
+ // Привязка кнопок караоке
+ $('#bLyrics').onclick = fetchAndShowLyrics;
+ $('#bLyricsClose').onclick = () => {
+  $('#mLyrics').hidden = true;
+  stopLyricsSync();
+ };
+ $('#mLyrics').onclick = e => { 
+  if (e.target.id === 'mLyrics') {
+   $('#mLyrics').hidden = true;
+   stopLyricsSync();
+  }
+ };
 }
 
 async function init() {
