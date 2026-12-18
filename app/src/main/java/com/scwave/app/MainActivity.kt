@@ -16,10 +16,13 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 
@@ -28,6 +31,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private lateinit var bridge: Bridge
     private var loginMode = false
+
+    private val appUrl = "https://appassets.androidplatform.net/assets/index.html"
 
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
@@ -50,7 +55,19 @@ class MainActivity : AppCompatActivity() {
         }
 
         web = WebView(this)
+        web.setBackgroundColor(0xFF0B0620.toInt())
         setContentView(web)
+
+        // Отступы под статус-бар, навигацию, вырез и клавиатуру задаём здесь.
+        // Инсеты потребляем, чтобы CSS env(safe-area-inset-*) не добавил отступ второй раз.
+        ViewCompat.setOnApplyWindowInsetsListener(web) { v, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
+            WindowInsetsCompat.CONSUMED
+        }
 
         web.settings.apply {
             javaScriptEnabled = true
@@ -63,6 +80,10 @@ class MainActivity : AppCompatActivity() {
             userAgentString = userAgentString + " SCWaveAndroid/1.0"
             useWideViewPort = true
             loadWithOverviewMode = true
+            // Без этих двух флагов window.open() не вызывает onCreateWindow
+            // и страница плеера подменяется сайтом SoundCloud
+            setSupportMultipleWindows(true)
+            javaScriptCanOpenWindowsAutomatically = true
         }
 
         CookieManager.getInstance().apply {
@@ -90,17 +111,21 @@ class MainActivity : AppCompatActivity() {
                 view: WebView,
                 request: WebResourceRequest
             ): Boolean {
-                val url = request.url.toString()
+                // Подфреймы (iframe виджета SoundCloud) не трогаем никогда
+                if (!request.isForMainFrame) return false
                 if (loginMode) return false
+
+                val url = request.url.toString()
                 if (url.startsWith("https://appassets.androidplatform.net")) return false
-                if (url.contains("soundcloud.com")) return false
-                if (url.contains("sndcdn.com")) return false
+
+                // Главный фрейм никогда не уходит с плеера на внешние сайты:
+                // открываем их в браузере/приложении SoundCloud
+                openInExternalApp(url)
                 return true
             }
         }
 
         web.webChromeClient = object : WebChromeClient() {
-            // Поддержка window.open(...) / target="_blank": без этого кнопка «Открыть в SoundCloud» молча не работает
             override fun onCreateWindow(
                 view: WebView,
                 isDialog: Boolean,
@@ -110,22 +135,30 @@ class MainActivity : AppCompatActivity() {
                 if (resultMsg == null) return false
                 val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
                 val popup = WebView(view.context)
+                var handled = false
+
+                fun handle(url: String?) {
+                    if (handled) return
+                    handled = true
+                    if (!url.isNullOrEmpty()) openInExternalApp(url)
+                    popup.post { popup.destroy() }
+                }
+
                 popup.webViewClient = object : WebViewClientCompat() {
                     override fun shouldOverrideUrlLoading(
                         v: WebView,
                         request: WebResourceRequest
                     ): Boolean {
-                        openInExternalApp(request.url.toString())
-                        v.postDelayed({ v.destroy() }, 300)
+                        handle(request.url.toString())
                         return true
                     }
 
-                    override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                        openInExternalApp(url)
-                        view.postDelayed({ view.destroy() }, 300)
+                    override fun onPageStarted(v: WebView, url: String?, favicon: Bitmap?) {
+                        // about:blank пропускаем: настоящий URL придёт следующим запросом
+                        if (url != null && url.startsWith("http")) handle(url)
                     }
                 }
-                transport.setWebView(popup)
+                transport.webView = popup
                 resultMsg.sendToTarget()
                 return true
             }
@@ -139,7 +172,23 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when {
+                    loginMode -> {
+                        loginMode = false
+                        web.loadUrl(appUrl)
+                    }
+                    web.canGoBack() -> web.goBack()
+                    else -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            }
+        })
+
+        web.loadUrl(appUrl)
     }
 
     fun startLogin() {
@@ -156,39 +205,4 @@ class MainActivity : AppCompatActivity() {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(intent)
-        } catch (e: Exception) {
-            Log.w("MainActivity", "openInExternalApp failed: $url", e)
-        }
-    }
-
-    private fun pollLogin() {
-        if (!loginMode) return
-        val cookies = CookieManager.getInstance().getCookie("https://soundcloud.com/") ?: ""
-        val m = Regex("""oauth_token=([^;]+)""").find(cookies)
-        if (m != null) {
-            loginMode = false
-            CookieManager.getInstance().flush()
-            web.post {
-                web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
-            }
-            return
-        }
-        web.postDelayed({ pollLogin() }, 1200)
-    }
-
-    override fun onBackPressed() {
-        if (loginMode) {
-            loginMode = false
-            web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
-            return
-        }
-        if (web.canGoBack()) web.goBack() else super.onBackPressed()
-    }
-
-    override fun onDestroy() {
-        MediaBus.onCommand = null
-        CookieManager.getInstance().flush()
-        web.destroy()
-        super.onDestroy()
-    }
-}
+        } catch
