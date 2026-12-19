@@ -13,7 +13,7 @@ object WebUpdater {
 
     // Адрес index.html в репозитории. Поправь, если файл лежит в другом месте или ветка другая.
     const val URL =
-        "https://raw.githubusercontent.com/Pavel-Sudo-Pixe/scwave-android/fix-bridge-button/app/src/main/assets/index.html"
+        "https://raw.githubusercontent.com/Pavel-Sudo-Pixe/scwave-android/main/app/src/main/assets/index.html"
 
     private const val TAG = "WebUpdater"
     private const val PREFS = "webupdater"
