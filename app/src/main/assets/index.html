@@ -728,7 +728,6 @@
             touch-action: pan-x;
         }
 
-        /* Стрелка-подсказка по центру верхнего края дока */
         .lyrics-handle {
             position: absolute;
             top: .18rem;
@@ -1585,7 +1584,7 @@
                     flex: none
                 }
 
-        /* Экран текста песни: нижняя шторка + тёмный фон как на скриншоте */
+        /* Экран текста песни */
         #mLyrics {
             background: rgba(0,0,0,.55);
             z-index: 25;
@@ -1607,7 +1606,7 @@
                 border-radius: 0;
                 padding: 0;
                 gap: 0;
-                background: #0e0d14;
+                background: #111116;
                 -webkit-backdrop-filter: none;
                 backdrop-filter: none;
                 border: 0;
@@ -1631,10 +1630,10 @@
             display: flex;
             align-items: center;
             gap: .6rem;
-            padding: .55rem .7rem;
-            padding-top: calc(.55rem + var(--st));
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            background: #0e0d14;
+            padding: .65rem .75rem;
+            padding-top: calc(.65rem + var(--st));
+            border-bottom: 1px solid rgba(255,255,255,.07);
+            background: #111116;
             flex: none;
             position: relative;
             z-index: 2;
@@ -1642,7 +1641,7 @@
 
             .lyrics-header h2 {
                 flex: 1;
-                font-size: 1.02rem;
+                font-size: 1.04rem;
                 text-align: center;
                 margin: 0;
                 font-weight: 600;
@@ -1660,27 +1659,28 @@
             overflow-x: hidden;
             -webkit-overflow-scrolling: touch;
             overscroll-behavior: contain;
-            padding: 1.6rem 1.25rem 45vh;
+            padding: 1.35rem 1.35rem 48vh;
             display: flex;
             flex-direction: column;
-            gap: 1.15rem;
+            gap: 1.2rem;
             text-align: left;
-            background: #0e0d14;
+            background: #111116;
         }
 
         .lyric-line {
-            font-size: clamp(1.25rem,5.2vw,1.5rem);
+            font-size: clamp(1.28rem,5.3vw,1.55rem);
             font-weight: 700;
             line-height: 1.32;
+            letter-spacing: -.01em;
             color: #fff;
-            opacity: .34;
-            transition: opacity .24s ease;
+            opacity: .36;
+            transition: opacity .26s ease;
             will-change: opacity;
             cursor: pointer;
         }
 
             .lyric-line.past {
-                opacity: .32;
+                opacity: .34;
             }
 
             .lyric-line.active {
@@ -1688,37 +1688,33 @@
             }
 
         .lyric-word {
-            opacity: .52;
-            transition: opacity .12s linear, text-shadow .12s linear, color .12s linear;
             display: inline;
-        }
-
-        .lyric-line.active .lyric-word.past {
-            opacity: .92;
-            color: #fff;
+            --p: 0%;
+            background-image: linear-gradient(90deg,
+                #fff var(--p),
+                rgba(255,255,255,.46) var(--p));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+            transition: filter .15s linear;
         }
 
         .lyric-line.active .lyric-word.active {
-            opacity: 1;
-            color: #fff;
-            text-shadow: 0 0 16px rgba(255,255,255,.32);
+            filter: drop-shadow(0 0 14px rgba(255,255,255,.24));
         }
 
-        .lyric-line.active .lyric-word.future {
-            opacity: .62;
-            color: #fff;
+        .lyric-line:not(.active) .lyric-word {
+            background-image: none;
+            -webkit-text-fill-color: currentColor;
+            color: rgba(255,255,255,.7);
+            filter: none;
         }
 
-        .lyrics-note {
-            margin: 0 0 .3rem;
-            padding: .7rem .85rem;
-            border-radius: .8rem;
-            background: rgba(255,255,255,.06);
-            border: 1px solid rgba(255,255,255,.09);
-            color: rgba(255,255,255,.68);
-            font-size: .78rem;
-            line-height: 1.45;
-            text-align: left;
+        .lyric-line.active .lyric-word {
+            background-image: linear-gradient(90deg,
+                #fff var(--p),
+                rgba(255,255,255,.46) var(--p));
         }
 
         .lyrics-loading {
@@ -1733,7 +1729,11 @@
                 transition: none !important;
             }
 
-            .lyric-line, .lyric-word {
+            .lyric-line {
+                transition: none !important;
+            }
+
+            .lyric-word {
                 transition: none !important;
             }
         }
@@ -2661,7 +2661,7 @@
                 syncMedia();
                 if (LYRICS_OPEN) {
                     syncLyricsNow(true);
-                    startLyricsSync();
+                    startLyricsLoop();
                 }
             });
 
@@ -2690,7 +2690,7 @@
                 $('#tCur').textContent = fmtTime(d.currentPosition / 1000);
 
                 if (LYRICS_OPEN) {
-                    updateLyricsAtTime(d.currentPosition / 1000);
+                    setAudioAnchor(d.currentPosition / 1000);
                 }
             });
         }
@@ -2749,7 +2749,7 @@
         }
 
         function nextTrack() {
-            stopLyricsSync();
+            stopLyricsLoop();
             LYRICS_FETCHED_ID = null;
             if (IDX + 1 < QUEUE.length) {
                 IDX++;
@@ -2764,7 +2764,7 @@
         }
 
         function prevTrack() {
-            stopLyricsSync();
+            stopLyricsLoop();
             LYRICS_FETCHED_ID = null;
             if (IDX > 0) {
                 IDX--;
@@ -3118,20 +3118,36 @@
             });
         }
 
-        /* ================= ТЕКСТ ПЕСНИ ================= */
+        /* ================= ТЕКСТ ПЕСНИ + КАРАОКЕ ================= */
 
         let LYRICS_DATA = [];
-        let LYRICS_TIMER = null;
         let LYRICS_OPEN = false;
-        let LYRICS_HAS_WORDS = false;
         let LYRICS_FETCH_SEQ = 0;
         let LYRICS_FETCHED_ID = null;
-        let LAST_ACTIVE_LINE = -2;
-        let LAST_ACTIVE_WORD = -2;
+
+        let AUDIO_ANCHOR_TIME = 0;
+        let AUDIO_ANCHOR_PERF = 0;
+        let LYRICS_RAF = null;
+        let LYRIC_POS_TIMER = null;
+
+        let ACTIVE_LINE_IDX = -2;
+        let ACTIVE_WORD_IDX = -2;
+        let ACTIVE_WORD_EL = null;
         let USER_SCROLLED_AT = 0;
         let LAST_DOCK_DRAG_AT = 0;
 
         const nowMs = () => performance.now();
+
+        function setAudioAnchor(sec) {
+            AUDIO_ANCHOR_TIME = Number(sec) || 0;
+            AUDIO_ANCHOR_PERF = nowMs();
+        }
+
+        function getEstimatedAudioTime() {
+            if (!PLAYING) return AUDIO_ANCHOR_TIME;
+            const dt = (nowMs() - AUDIO_ANCHOR_PERF) / 1000;
+            return AUDIO_ANCHOR_TIME + Math.max(0, Math.min(dt, 0.35));
+        }
 
         function openLyricsSheet(pushHistory = true) {
             const modal = $('#mLyrics');
@@ -3160,7 +3176,7 @@
             sheet.style.transform = '';
             const wasOpen = LYRICS_OPEN;
             LYRICS_OPEN = false;
-            stopLyricsSync();
+            stopLyricsLoop();
 
             setTimeout(() => {
                 if (!LYRICS_OPEN) modal.hidden = true;
@@ -3182,13 +3198,405 @@
                 fetchAndShowLyrics(true);
             } else {
                 syncLyricsNow(true);
-                if (PLAYING) startLyricsSync();
+                startLyricsLoop();
             }
         }
 
         window.addEventListener('popstate', () => {
             if (LYRICS_OPEN) closeLyricsSheet(true);
         });
+
+        function countSyllables(word) {
+            const w = String(word).toLowerCase();
+            const vowels = w.match(/[аеёиоуыэюяaeiouy]/g);
+            let n = vowels ? vowels.length : 0;
+            if (n === 0) n = Math.max(1, Math.round(w.length / 3));
+            return n;
+        }
+
+        function buildSmartWords(line, lineStart, nextStart, trackDur) {
+            const tokens = line.text.match(/\S+/g);
+            if (!tokens || !tokens.length) return null;
+
+            const weights = [];
+            let totalW = 0;
+
+            for (const token of tokens) {
+                const syl = countSyllables(token);
+                let w = syl;
+                if (token.length <= 2 && syl <= 1) w = 0.62;
+                else w = syl + (token.length > 7 ? 0.28 : 0);
+                if (/[,;:—–-]$/.test(token)) w += 0.34;
+                if (/[.!?…]$/.test(token)) w += 0.52;
+                if (/["»”]$/.test(token)) w += 0.14;
+                w = Math.max(0.45, w);
+                weights.push(w);
+                totalW += w;
+            }
+
+            const speechDur = Math.max(0.85, totalW * 0.31);
+            const hasNext = Number.isFinite(nextStart) && nextStart > lineStart;
+            const avail = hasNext
+                ? nextStart - lineStart
+                : (trackDur > lineStart ? Math.min(trackDur - lineStart, speechDur * 1.35) : speechDur * 1.2);
+
+            let lineDur;
+            if (!hasNext) {
+                lineDur = speechDur;
+            } else if (avail > speechDur * 1.38 + 0.55) {
+                lineDur = speechDur;
+            } else if (avail < 0.45) {
+                lineDur = Math.max(0.35, avail);
+            } else {
+                lineDur = Math.min(Math.max(0.55, avail - 0.08), speechDur * 1.3);
+            }
+
+            const words = [];
+            let cursor = lineStart;
+            for (let i = 0; i < tokens.length; i++) {
+                const wDur = lineDur * (weights[i] / totalW);
+                words.push({
+                    start: cursor,
+                    end: cursor + wDur,
+                    text: tokens[i]
+                });
+                cursor += wDur;
+            }
+            return words;
+        }
+
+        function parseTimestamp(m) {
+            const min = parseInt(m[1], 10) || 0;
+            const sec = parseInt(m[2], 10) || 0;
+            const frac = String(m[3] || '0').padEnd(3, '0');
+            return min * 60 + sec + parseInt(frac, 10) / 1000;
+        }
+
+        function parseLRC(text, totalDur = 0, synced = true) {
+            if (!text) return [];
+            const rawLines = String(text).replace(/\r/g, '').split('\n');
+
+            if (!synced) {
+                const out = [];
+                for (const l of rawLines) {
+                    const s = l.trim();
+                    if (s) out.push({ time: null, end: null, text: s, words: null });
+                }
+                return out;
+            }
+
+            let offsetSec = 0;
+            const offMatch = text.match(/\[offset:([+-]?\d+)\]/i);
+            if (offMatch) offsetSec = parseInt(offMatch[1], 10) / 1000;
+
+            const lineTagRe = /^\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/;
+            const wordTagRe = /<(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?>/g;
+            const lines = [];
+
+            for (const raw of rawLines) {
+                const line = raw.trim();
+                if (!line || /^\[(ar|ti|al|by|re|ve|length|offset):/i.test(line)) continue;
+
+                const times = [];
+                let rest = line;
+                let m;
+                while ((m = rest.match(lineTagRe))) {
+                    let tm = parseTimestamp(m) + offsetSec;
+                    if (tm < 0) tm = 0;
+                    times.push(tm);
+                    rest = rest.slice(m[0].length);
+                }
+
+                if (!times.length) continue;
+                rest = rest.trim();
+                if (!rest) continue;
+
+                const wordMatches = [...rest.matchAll(wordTagRe)];
+                let words = null;
+                let textOnly = rest.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+
+                if (wordMatches.length) {
+                    const ws = [];
+                    for (let i = 0; i < wordMatches.length; i++) {
+                        const wm = wordMatches[i];
+                        let st = parseTimestamp(wm) + offsetSec;
+                        if (st < 0) st = 0;
+                        const from = wm.index + wm[0].length;
+                        const to = wordMatches[i + 1] ? wordMatches[i + 1].index : rest.length;
+                        const wtxt = rest.slice(from, to).replace(/<[^>]+>/g, '').trim();
+                        if (wtxt) ws.push({ start: st, end: st, text: wtxt, exact: true });
+                    }
+                    if (ws.length) {
+                        words = ws;
+                        if (!textOnly) textOnly = ws.map(w => w.text).join(' ');
+                    }
+                }
+
+                if (!textOnly) continue;
+
+                for (const t0 of times) {
+                    let lineWords = null;
+                    if (words) {
+                        lineWords = words.map(w => ({ ...w }));
+                        if (lineWords.length && lineWords[0].start < t0 && t0 > 0) {
+                            const shift = t0 - lineWords[0].start;
+                            lineWords.forEach(w => { w.start += shift; });
+                        }
+                    }
+                    lines.push({
+                        time: t0,
+                        end: t0,
+                        text: textOnly,
+                        words: lineWords
+                    });
+                }
+            }
+
+            lines.sort((a, b) => a.time - b.time);
+
+            for (let i = 0; i < lines.length; i++) {
+                const nextStart = lines[i + 1] ? lines[i + 1].time : null;
+                let lineEnd = nextStart != null ? nextStart : (totalDur > lines[i].time ? totalDur : lines[i].time + 5);
+                if (lineEnd < lines[i].time) lineEnd = lines[i].time;
+
+                lines[i].end = lineEnd;
+
+                if (lines[i].words && lines[i].words.length && lines[i].words[0].exact) {
+                    const ws = lines[i].words;
+                    for (let j = 0; j < ws.length; j++) {
+                        if (ws[j].start < lines[i].time) ws[j].start = lines[i].time;
+                        const nextW = ws[j + 1] ? ws[j + 1].start : lineEnd;
+                        ws[j].end = Math.max(ws[j].start, nextW);
+                    }
+                } else {
+                    // Умная пословная разметка по слогам/пунктуации привязанная к границам строки и аудио
+                    const smart = buildSmartWords(lines[i], lines[i].time, nextStart, totalDur);
+                    if (smart) {
+                        lines[i].words = smart;
+                        lines[i].end = smart[smart.length - 1].end;
+                    }
+                }
+            }
+
+            return lines;
+        }
+
+        function renderLyrics() {
+            const container = $('#lyricsContainer');
+            container.innerHTML = '';
+            ACTIVE_LINE_IDX = -2;
+            ACTIVE_WORD_IDX = -2;
+            ACTIVE_WORD_EL = null;
+
+            if (!LYRICS_DATA.length) {
+                container.innerHTML = '<div class="lyrics-loading">Текст не найден</div>';
+                return;
+            }
+
+            LYRICS_DATA.forEach((line, i) => {
+                const div = E('div', 'lyric-line');
+                div.dataset.index = i;
+
+                if (line.words && line.words.length) {
+                    line.words.forEach((w, wi) => {
+                        if (wi > 0) div.appendChild(document.createTextNode(' '));
+                        const sp = E('span', 'lyric-word', w.text);
+                        sp.dataset.wi = wi;
+                        sp.style.setProperty('--p', '0%');
+                        div.appendChild(sp);
+                    });
+                } else {
+                    div.textContent = line.text;
+                }
+
+                div.addEventListener('click', () => {
+                    if (line.time == null || !WIDGET) return;
+                    const t = QUEUE[IDX];
+                    if (!t || !t.dur) return;
+                    WIDGET.seekTo(Math.round(line.time * 1000));
+                    setAudioAnchor(line.time);
+                    setTimeout(() => {
+                        if (LYRICS_OPEN) syncLyricsNow(true);
+                    }, 180);
+                });
+
+                container.appendChild(div);
+            });
+
+            container.ontouchstart = () => { USER_SCROLLED_AT = nowMs(); };
+            container.onscroll = () => { USER_SCROLLED_AT = nowMs(); };
+        }
+
+        function startLyricsLoop() {
+            stopLyricsLoop();
+            if (!LYRICS_DATA.length) return;
+
+            const tickPos = () => {
+                if (!LYRICS_OPEN || !WIDGET) return;
+                try {
+                    WIDGET.getPosition(pos => {
+                        if (!LYRICS_OPEN) return;
+                        setAudioAnchor(pos / 1000);
+                        renderKaraokeFrame();
+                    });
+                } catch (e) {}
+            };
+
+            tickPos();
+            LYRIC_POS_TIMER = setInterval(tickPos, 110);
+
+            const raf = () => {
+                if (!LYRICS_OPEN) {
+                    LYRICS_RAF = null;
+                    return;
+                }
+                if (PLAYING) renderKaraokeFrame();
+                LYRICS_RAF = requestAnimationFrame(raf);
+            };
+            LYRICS_RAF = requestAnimationFrame(raf);
+        }
+
+        function stopLyricsLoop() {
+            if (LYRIC_POS_TIMER) {
+                clearInterval(LYRIC_POS_TIMER);
+                LYRIC_POS_TIMER = null;
+            }
+            if (LYRICS_RAF) {
+                cancelAnimationFrame(LYRICS_RAF);
+                LYRICS_RAF = null;
+            }
+        }
+
+        function syncLyricsNow(forceScroll = false) {
+            if (!WIDGET || !LYRICS_OPEN || !LYRICS_DATA.length) return;
+            try {
+                WIDGET.getPosition(pos => {
+                    if (!LYRICS_OPEN) return;
+                    setAudioAnchor(pos / 1000);
+                    renderKaraokeFrame(forceScroll);
+                });
+            } catch (e) {}
+        }
+
+        function findActiveLine(time) {
+            let lo = 0, hi = LYRICS_DATA.length - 1;
+            let ans = -1;
+            while (lo <= hi) {
+                const mid = (lo + hi) >> 1;
+                const tm = LYRICS_DATA[mid].time;
+                if (tm == null) return -1;
+                if (time >= tm) {
+                    ans = mid;
+                    lo = mid + 1;
+                } else {
+                    hi = mid - 1;
+                }
+            }
+            return ans;
+        }
+
+        function scrollLineIntoView(lineEl, container, force = false) {
+            if (!lineEl || !container) return;
+            if (!force && nowMs() - USER_SCROLLED_AT < 3600) return;
+
+            const targetTop = Math.max(
+                0,
+                lineEl.offsetTop - container.clientHeight * 0.38 + lineEl.offsetHeight / 2
+            );
+
+            const curTop = container.scrollTop;
+            if (Math.abs(curTop - targetTop) < 8) return;
+
+            if (force || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                container.scrollTop = targetTop;
+            } else {
+                container.scrollTo({ top: targetTop, behavior: 'smooth' });
+            }
+        }
+
+        function renderKaraokeFrame(forceScroll = false) {
+            if (!LYRICS_DATA.length) return;
+            if (LYRICS_DATA[0].time == null) return;
+
+            const time = getEstimatedAudioTime();
+            const activeIdx = findActiveLine(time);
+            const lineEls = $$('#lyricsContainer .lyric-line');
+
+            if (activeIdx !== ACTIVE_LINE_IDX) {
+                for (let i = 0; i < lineEls.length; i++) {
+                    const el = lineEls[i];
+                    const isActive = i === activeIdx;
+                    el.classList.toggle('active', isActive);
+                    el.classList.toggle('past', activeIdx >= 0 && i < activeIdx);
+
+                    if (!isActive) {
+                        $$('.lyric-word', el).forEach(w => {
+                            w.classList.remove('active');
+                            w.style.setProperty('--p', '0%');
+                        });
+                    }
+                }
+
+                ACTIVE_LINE_IDX = activeIdx;
+                ACTIVE_WORD_IDX = -2;
+                ACTIVE_WORD_EL = null;
+
+                if (activeIdx >= 0 && lineEls[activeIdx]) {
+                    const cont = $('#lyricsContainer');
+                    const targetEl = lineEls[activeIdx];
+                    requestAnimationFrame(() => scrollLineIntoView(targetEl, cont, forceScroll || ACTIVE_LINE_IDX < 0));
+                }
+            }
+
+            if (activeIdx < 0) return;
+
+            const line = LYRICS_DATA[activeIdx];
+            const lineEl = lineEls[activeIdx];
+            if (!lineEl || !line.words || !line.words.length) return;
+
+            const words = line.words;
+            let wi = -1;
+
+            if (time < words[0].start) {
+                wi = -1;
+            } else if (time >= words[words.length - 1].end) {
+                wi = words.length;
+            } else {
+                for (let j = 0; j < words.length; j++) {
+                    if (time >= words[j].start && time < words[j].end) {
+                        wi = j;
+                        break;
+                    }
+                }
+            }
+
+            const wordSpans = $$('.lyric-word', lineEl);
+
+            if (wi !== ACTIVE_WORD_IDX) {
+                for (let j = 0; j < wordSpans.length; j++) {
+                    const sp = wordSpans[j];
+                    sp.classList.remove('active');
+                    if (j < wi) {
+                        sp.style.setProperty('--p', '100%');
+                    } else if (j > wi) {
+                        sp.style.setProperty('--p', '0%');
+                    }
+                }
+
+                ACTIVE_WORD_IDX = wi;
+                ACTIVE_WORD_EL = (wi >= 0 && wi < wordSpans.length) ? wordSpans[wi] : null;
+                if (ACTIVE_WORD_EL) {
+                    ACTIVE_WORD_EL.classList.add('active');
+                }
+            }
+
+            if (ACTIVE_WORD_EL && ACTIVE_WORD_IDX >= 0 && ACTIVE_WORD_IDX < words.length) {
+                const w = words[ACTIVE_WORD_IDX];
+                const spanDur = Math.max(0.05, w.end - w.start);
+                const p = Math.max(0, Math.min(1, (time - w.start) / spanDur));
+                ACTIVE_WORD_EL.style.setProperty('--p', (p * 100).toFixed(1) + '%');
+            }
+        }
 
         async function fetchAndShowLyrics(keepOpen = false) {
             const t = QUEUE[IDX];
@@ -3199,15 +3607,12 @@
 
             const seq = ++LYRICS_FETCH_SEQ;
             const container = $('#lyricsContainer');
-            stopLyricsSync();
+            stopLyricsLoop();
 
             if (!keepOpen) openLyricsSheet(true);
 
             container.innerHTML = '<div class="lyrics-loading">Загрузка текста...</div>';
             LYRICS_DATA = [];
-            LYRICS_HAS_WORDS = false;
-            LAST_ACTIVE_LINE = -2;
-            LAST_ACTIVE_WORD = -2;
 
             try {
                 const durSec = t.dur ? Math.round(t.dur / 1000) : '';
@@ -3254,12 +3659,11 @@
                     throw new Error('Пустой текст');
                 }
 
-                LYRICS_HAS_WORDS = LYRICS_DATA.some(l => Array.isArray(l.words) && l.words.length > 0);
                 renderLyrics();
 
                 if (LYRICS_OPEN) {
                     syncLyricsNow(true);
-                    if (PLAYING) startLyricsSync();
+                    startLyricsLoop();
                 }
             } catch (e) {
                 if (seq !== LYRICS_FETCH_SEQ) return;
@@ -3277,304 +3681,6 @@
             return String(s).replace(/[&<>"']/g, m => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
             }[m]));
-        }
-
-        function parseTimestamp(m) {
-            const min = parseInt(m[1], 10) || 0;
-            const sec = parseInt(m[2], 10) || 0;
-            const frac = String(m[3] || '0').padEnd(3, '0');
-            return min * 60 + sec + parseInt(frac, 10) / 1000;
-        }
-
-        function parseLRC(text, totalDur = 0, synced = true) {
-            if (!text) return [];
-            const rawLines = String(text).replace(/\r/g, '').split('\n');
-
-            if (!synced) {
-                const out = [];
-                for (const l of rawLines) {
-                    const s = l.trim();
-                    if (s) out.push({ time: null, end: null, text: s, words: null });
-                }
-                return out;
-            }
-
-            let offsetSec = 0;
-            const offMatch = text.match(/\[offset:([+-]?\d+)\]/i);
-            if (offMatch) offsetSec = parseInt(offMatch[1], 10) / 1000;
-
-            const lineTagRe = /^\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/;
-            const wordTagRe = /<(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?>/g;
-            const lines = [];
-
-            for (const raw of rawLines) {
-                const line = raw.trim();
-                if (!line || /^\[(ar|ti|al|by|re|ve|length|offset):/i.test(line)) continue;
-
-                const times = [];
-                let rest = line;
-                let m;
-                while ((m = rest.match(lineTagRe))) {
-                    let tm = parseTimestamp(m) + offsetSec;
-                    if (tm < 0) tm = 0;
-                    times.push(tm);
-                    rest = rest.slice(m[0].length);
-                }
-
-                if (!times.length) continue;
-
-                rest = rest.trim();
-                if (!rest) continue;
-
-                const wordMatches = [...rest.matchAll(wordTagRe)];
-                let words = null;
-                let textOnly = rest.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-
-                if (wordMatches.length) {
-                    const ws = [];
-                    for (let i = 0; i < wordMatches.length; i++) {
-                        const wm = wordMatches[i];
-                        let st = parseTimestamp(wm) + offsetSec;
-                        if (st < 0) st = 0;
-                        const from = wm.index + wm[0].length;
-                        const to = wordMatches[i + 1] ? wordMatches[i + 1].index : rest.length;
-                        const wtxt = rest.slice(from, to).replace(/<[^>]+>/g, '').trim();
-                        if (wtxt) ws.push({ start: st, end: st, text: wtxt });
-                    }
-                    if (ws.length) {
-                        words = ws;
-                        if (!textOnly) textOnly = ws.map(w => w.text).join(' ');
-                    }
-                }
-
-                if (!textOnly) continue;
-
-                for (const t0 of times) {
-                    let lineWords = null;
-                    if (words) {
-                        lineWords = words.map(w => ({ ...w }));
-                        if (lineWords.length && lineWords[0].start < t0 && t0 > 0) {
-                            const shift = t0 - lineWords[0].start;
-                            lineWords.forEach(w => { w.start += shift; });
-                        }
-                    }
-                    lines.push({
-                        time: t0,
-                        end: t0,
-                        text: textOnly,
-                        words: lineWords
-                    });
-                }
-            }
-
-            lines.sort((a, b) => a.time - b.time);
-
-            for (let i = 0; i < lines.length; i++) {
-                const nextStart = lines[i + 1] ? lines[i + 1].time : null;
-                let lineEnd = nextStart != null ? nextStart : (totalDur > lines[i].time ? totalDur : lines[i].time + 5);
-                if (lineEnd < lines[i].time) lineEnd = lines[i].time;
-
-                lines[i].end = lineEnd;
-
-                if (lines[i].words && lines[i].words.length) {
-                    const ws = lines[i].words;
-                    for (let j = 0; j < ws.length; j++) {
-                        if (ws[j].start < lines[i].time) ws[j].start = lines[i].time;
-                        const nextW = ws[j + 1] ? ws[j + 1].start : lineEnd;
-                        ws[j].end = Math.max(ws[j].start, nextW);
-                    }
-                    const lastW = ws[ws.length - 1];
-                    if (lastW.start > lineEnd) {
-                        const dur = Math.max(0.15, (lineEnd - ws[0].start) / ws.length);
-                        ws.forEach((w, idx) => {
-                            w.start = ws[0].start + dur * idx;
-                            w.end = ws[0].start + dur * (idx + 1);
-                        });
-                    } else {
-                        lastW.end = Math.max(lastW.start, Math.min(lastW.end, Math.max(lineEnd, lastW.start + 0.2)));
-                    }
-                }
-            }
-
-            return lines;
-        }
-
-        function renderLyrics() {
-            const container = $('#lyricsContainer');
-            container.innerHTML = '';
-
-            if (!LYRICS_DATA.length) {
-                container.innerHTML = '<div class="lyrics-loading">Текст не найден</div>';
-                return;
-            }
-
-            if (!LYRICS_HAS_WORDS) {
-                const note = E('div', 'lyrics-note');
-                note.textContent = 'В источнике только построчные таймкоды (обычный LRC). Пословная подсветка не имитируется делением строки: для неё нужны word-level таймкоды (enhanced LRC с тегами <mm:ss.xx> перед словами или транскрипция).';
-                container.appendChild(note);
-            }
-
-            LYRICS_DATA.forEach((line, i) => {
-                const div = E('div', 'lyric-line');
-                div.dataset.index = i;
-
-                if (line.words && line.words.length) {
-                    line.words.forEach((w, wi) => {
-                        if (wi > 0) div.appendChild(document.createTextNode(' '));
-                        const sp = E('span', 'lyric-word future', w.text);
-                        sp.dataset.wi = wi;
-                        div.appendChild(sp);
-                    });
-                } else {
-                    div.textContent = line.text;
-                }
-
-                div.addEventListener('click', () => {
-                    if (line.time == null || !WIDGET) return;
-                    const t = QUEUE[IDX];
-                    if (!t || !t.dur) return;
-                    WIDGET.seekTo(Math.round(line.time * 1000));
-                    setTimeout(() => {
-                        if (LYRICS_OPEN) syncLyricsNow(true);
-                    }, 260);
-                });
-
-                container.appendChild(div);
-            });
-
-            container.ontouchstart = () => {
-                USER_SCROLLED_AT = nowMs();
-            };
-            container.onscroll = () => {
-                USER_SCROLLED_AT = nowMs();
-            };
-        }
-
-        function startLyricsSync() {
-            stopLyricsSync();
-            if (!LYRICS_DATA.length) return;
-            LYRICS_TIMER = setInterval(() => {
-                if (!LYRICS_OPEN || !WIDGET) return;
-                syncLyricsNow(false);
-            }, 90);
-        }
-
-        function stopLyricsSync() {
-            if (LYRICS_TIMER) {
-                clearInterval(LYRICS_TIMER);
-                LYRICS_TIMER = null;
-            }
-        }
-
-        function syncLyricsNow(forceScroll = false) {
-            if (!WIDGET || !LYRICS_OPEN || !LYRICS_DATA.length) return;
-            try {
-                WIDGET.getPosition(pos => {
-                    if (!LYRICS_OPEN) return;
-                    updateLyricsAtTime(pos / 1000, forceScroll);
-                });
-            } catch (e) {}
-        }
-
-        function findActiveLine(time) {
-            let lo = 0, hi = LYRICS_DATA.length - 1;
-            let ans = -1;
-            while (lo <= hi) {
-                const mid = (lo + hi) >> 1;
-                const tm = LYRICS_DATA[mid].time;
-                if (tm == null) return -1;
-                if (time >= tm) {
-                    ans = mid;
-                    lo = mid + 1;
-                } else {
-                    hi = mid - 1;
-                }
-            }
-            return ans;
-        }
-
-        function scrollLineIntoView(lineEl, container, force = false) {
-            if (!lineEl || !container) return;
-            if (!force && nowMs() - USER_SCROLLED_AT < 3800) return;
-
-            const targetTop = Math.max(
-                0,
-                lineEl.offsetTop - container.clientHeight * 0.38 + lineEl.offsetHeight / 2
-            );
-
-            const curTop = container.scrollTop;
-            if (Math.abs(curTop - targetTop) < 12) return;
-
-            if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                container.scrollTop = targetTop;
-            } else {
-                container.scrollTo({ top: targetTop, behavior: 'smooth' });
-            }
-        }
-
-        function updateLyricsAtTime(time, forceScroll = false) {
-            if (!LYRICS_DATA.length) return;
-            if (LYRICS_DATA[0].time == null) return;
-
-            const activeLineIdx = findActiveLine(time);
-            const lineEls = $$('#lyricsContainer .lyric-line');
-
-            if (activeLineIdx !== LAST_ACTIVE_LINE) {
-                for (let i = 0; i < lineEls.length; i++) {
-                    const el = lineEls[i];
-                    const isActive = i === activeLineIdx;
-                    el.classList.toggle('active', isActive);
-                    el.classList.toggle('past', activeLineIdx >= 0 && i < activeLineIdx);
-
-                    if (!isActive) {
-                        $$('.lyric-word', el).forEach(w => {
-                            w.classList.remove('active');
-                            w.classList.add('future');
-                        });
-                    }
-                }
-
-                LAST_ACTIVE_LINE = activeLineIdx;
-                LAST_ACTIVE_WORD = -2;
-
-                if (activeLineIdx >= 0 && lineEls[activeLineIdx]) {
-                    const cont = $('#lyricsContainer');
-                    const target = activeLineIdx;
-                    requestAnimationFrame(() => scrollLineIntoView(lineEls[target], cont, forceScroll));
-                }
-            }
-
-            if (activeLineIdx < 0) return;
-
-            const line = LYRICS_DATA[activeLineIdx];
-            if (!line.words || !line.words.length) return;
-
-            let wi = -1;
-            for (let j = 0; j < line.words.length; j++) {
-                const w = line.words[j];
-                if (time >= w.start && time < w.end) {
-                    wi = j;
-                    break;
-                }
-                if (time < w.start) {
-                    if (j === 0) wi = 0;
-                    break;
-                }
-                wi = j;
-            }
-
-            if (wi !== LAST_ACTIVE_WORD) {
-                const el = lineEls[activeLineIdx];
-                if (el) {
-                    const spans = $$('.lyric-word', el);
-                    spans.forEach((sp, j) => {
-                        sp.classList.toggle('active', j === wi);
-                        sp.classList.toggle('past', wi >= 0 && j < wi);
-                        sp.classList.toggle('future', j > wi || wi < 0);
-                    });
-                }
-                LAST_ACTIVE_WORD = wi;
-            }
         }
 
         /* ================= ЖЕСТЫ ОТКРЫТИЯ/ЗАКРЫТИЯ ================= */
@@ -3688,7 +3794,7 @@
                 modal.style.pointerEvents = '';
 
                 const h = window.innerHeight || 800;
-                const shouldOpen = dy < -Math.min(90, h * 0.12) || vy < -0.35;
+                const shouldOpen = dy < -Math.min(85, h * 0.11) || vy < -0.32;
 
                 if (shouldOpen) {
                     modal.classList.remove('dragging');
@@ -3701,12 +3807,12 @@
                         fetchAndShowLyrics(true);
                     } else {
                         syncLyricsNow(true);
-                        if (PLAYING) startLyricsSync();
+                        startLyricsLoop();
                     }
                 } else {
                     LYRICS_OPEN = false;
                     modal.classList.remove('open', 'dragging');
-                    stopLyricsSync();
+                    stopLyricsLoop();
                     setTimeout(() => {
                         if (!LYRICS_OPEN) modal.hidden = true;
                     }, 330);
@@ -3719,7 +3825,7 @@
             if (handle) {
                 handle.addEventListener('click', e => {
                     e.preventDefault();
-                    if (nowMs() - LAST_DOCK_DRAG_AT < 400) return;
+                    if (nowMs() - LAST_DOCK_DRAG_AT < 380) return;
                     openLyricsForCurrent();
                 });
             }
@@ -3779,7 +3885,7 @@
                 sheet.classList.remove('dragging');
                 sheet.style.transform = '';
 
-                const shouldClose = dy > 90 || vy > 0.35;
+                const shouldClose = dy > 85 || vy > 0.32;
                 if (shouldClose) {
                     closeLyricsSheet(false);
                 }
@@ -3881,10 +3987,11 @@
                 if (!t || !t.dur) { SEEKING = false; return; }
                 const pos = Math.round((+seek.value / 1000) * t.dur);
                 WIDGET.seekTo(pos);
+                setAudioAnchor(pos / 1000);
                 setTimeout(() => {
                     SEEKING = false;
                     if (LYRICS_OPEN) syncLyricsNow(true);
-                }, 450);
+                }, 350);
             });
 
             const vol = $('#vol');
