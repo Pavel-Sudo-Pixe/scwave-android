@@ -162,15 +162,34 @@ header{display:flex;justify-content:flex-end;align-items:center;flex:none;paddin
 
 #player{flex:1;display:flex;flex-direction:column;gap:.6rem;min-height:0;min-width:0}
 #stage{flex:1;min-height:0;display:grid;place-items:center}
+
+/* Обёртка отвечает за плавное движение, сама обложка за масштаб и пульс */
+#coverMove{
+ display:grid;place-items:center;
+ animation:coverDrift 11s ease-in-out infinite;
+ animation-play-state:paused;
+ will-change:transform;
+}
+body.playing #coverMove{animation-play-state:running}
+@keyframes coverDrift{
+ 0%  {transform:translate3d(0,0,0)}
+ 22% {transform:translate3d(5px,-8px,0)}
+ 47% {transform:translate3d(-4px,-3px,0)}
+ 71% {transform:translate3d(-6px,6px,0)}
+ 100%{transform:translate3d(0,0,0)}
+}
+
 #cover{
- width:min(54vw,34vh,17rem);aspect-ratio:1;border-radius:1.2rem;
+ width:min(66vw,40vh,21rem);aspect-ratio:1;border-radius:1.4rem;
  background:linear-gradient(135deg,var(--a1),var(--a2)) center/cover;
  border:1px solid rgba(255,255,255,.14);
- box-shadow:0 1.4rem 2.6rem -1.1rem rgba(0,0,0,.75);
- transform:scale(.92);
+ box-shadow:0 1.6rem 3rem -1.2rem rgba(0,0,0,.75);
+ transform:scale(.93);
  transition:transform .5s cubic-bezier(.2,.8,.2,1);
 }
 body.playing #cover{transform:scale(1)}
+@media(max-height:700px){#cover{width:min(62vw,36vh,18rem)}}
+@media(prefers-reduced-motion:reduce){#coverMove{animation:none}}
 
 #dock{
  flex:none;width:100%;display:grid;gap:.75rem;
@@ -446,7 +465,7 @@ input[type=range]::-webkit-slider-thumb{
  </div>
 
  <div id="player" hidden>
-  <div id="stage"><div id="cover"></div></div>
+  <div id="stage"><div id="coverMove"><div id="cover"></div></div></div>
   <div id="dock" class="glass">
    <div class="d-top">
     <div class="d-info">
@@ -1093,7 +1112,11 @@ function drawRing(c, W, H, t) {
  }
  const m = Math.min(a.hw, a.hh);
  const NB = 72, NS = NB * 2;
- const gap = m * .12 + 6, maxLen = m * .55;
+ const gap = m * .1 + 5;
+ // Длина штрихов ограничена свободным местом у краёв экрана,
+ // чтобы кольцо вокруг большой обложки не уходило за границы
+ const room = Math.min(a.cx - a.hw, W - a.cx - a.hw) - gap - 6;
+ const maxLen = Math.max(8, Math.min(m * .55, room));
  const dist = new Float32Array(NS);
  for (let k = 0; k < NS; k++) {
   const ang = (k / NS) * Math.PI * 2;
@@ -1113,7 +1136,7 @@ function drawRing(c, W, H, t) {
  c.lineWidth = 1.5 + vizBeat * 2.5;
  c.stroke();
  c.lineCap = 'round';
- c.lineWidth = Math.max(2.5, m * .035);
+ c.lineWidth = Math.max(2.5, m * .03);
  for (let i = 0; i < NB; i++) {
   const k = i * 2, ang = (k / NS) * Math.PI * 2;
   const dx = Math.cos(ang), dy = Math.sin(ang);
@@ -1200,7 +1223,7 @@ function drawViz(ts, dt) {
  updateLevels(t, dt);
 
  if (!$('#player').hidden) {
-  $('#cover').style.scale = PLAYING ? (1 + vizBeat * .04).toFixed(4) : '1';
+  $('#cover').style.scale = PLAYING ? (1 + vizBeat * .035).toFixed(4) : '1';
  }
 
  if (PREFS.viz === 'bars') drawBars(c, W, H);
