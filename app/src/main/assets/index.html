@@ -163,19 +163,19 @@ header{display:flex;justify-content:flex-end;align-items:center;flex:none;paddin
 #player{flex:1;display:flex;flex-direction:column;gap:.6rem;min-height:0;min-width:0}
 #stage{flex:1;min-height:0;display:grid;place-items:center}
 
-/* Обёртка отвечает за плавное движение, сама обложка за масштаб и пульс */
+/* Плавный дрейф обложки: без привязки к звуку, только мягкое движение */
 #coverMove{
  display:grid;place-items:center;
- animation:coverDrift 11s ease-in-out infinite;
+ animation:coverDrift 14s ease-in-out infinite;
  animation-play-state:paused;
  will-change:transform;
 }
 body.playing #coverMove{animation-play-state:running}
 @keyframes coverDrift{
  0%  {transform:translate3d(0,0,0)}
- 22% {transform:translate3d(5px,-8px,0)}
- 47% {transform:translate3d(-4px,-3px,0)}
- 71% {transform:translate3d(-6px,6px,0)}
+ 25% {transform:translate3d(4px,-6px,0)}
+ 50% {transform:translate3d(-3px,-2px,0)}
+ 75% {transform:translate3d(-5px,5px,0)}
  100%{transform:translate3d(0,0,0)}
 }
 
@@ -184,8 +184,8 @@ body.playing #coverMove{animation-play-state:running}
  background:linear-gradient(135deg,var(--a1),var(--a2)) center/cover;
  border:1px solid rgba(255,255,255,.14);
  box-shadow:0 1.6rem 3rem -1.2rem rgba(0,0,0,.75);
- transform:scale(.93);
- transition:transform .5s cubic-bezier(.2,.8,.2,1);
+ transform:scale(.95);
+ transition:transform .8s cubic-bezier(.2,.8,.2,1);
 }
 body.playing #cover{transform:scale(1)}
 @media(max-height:700px){#cover{width:min(62vw,36vh,18rem)}}
@@ -1113,8 +1113,6 @@ function drawRing(c, W, H, t) {
  const m = Math.min(a.hw, a.hh);
  const NB = 72, NS = NB * 2;
  const gap = m * .1 + 5;
- // Длина штрихов ограничена свободным местом у краёв экрана,
- // чтобы кольцо вокруг большой обложки не уходило за границы
  const room = Math.min(a.cx - a.hw, W - a.cx - a.hw) - gap - 6;
  const maxLen = Math.max(8, Math.min(m * .55, room));
  const dist = new Float32Array(NS);
@@ -1221,10 +1219,6 @@ function drawViz(ts, dt) {
  c.clearRect(0, 0, W, H);
  const t = ts / 1000;
  updateLevels(t, dt);
-
- if (!$('#player').hidden) {
-  $('#cover').style.scale = PLAYING ? (1 + vizBeat * .035).toFixed(4) : '1';
- }
 
  if (PREFS.viz === 'bars') drawBars(c, W, H);
  else if (PREFS.viz === 'ring') drawRing(c, W, H, t);
