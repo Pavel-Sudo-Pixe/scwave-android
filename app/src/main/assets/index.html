@@ -657,40 +657,81 @@
         }
 
         #coverMove {
+            position: relative;
             display: grid;
             place-items: center;
-            animation: coverDrift 14s ease-in-out infinite;
+            animation: coverDrift 4.8s cubic-bezier(.45,.05,.55,.95) infinite;
             animation-play-state: paused;
             will-change: transform;
+            transform-origin: center center;
         }
 
-        body.playing #coverMove {
-            animation-play-state: running
+        #coverMove::before {
+            content: "";
+            position: absolute;
+            inset: -7%;
+            border-radius: 2rem;
+            background:
+                radial-gradient(circle at 28% 28%, rgba(255,255,255,.30), transparent 58%),
+                radial-gradient(circle at 72% 72%, var(--a2), transparent 68%),
+                radial-gradient(circle at 50% 50%, var(--a1), transparent 76%);
+            filter: blur(24px);
+            opacity: .42;
+            z-index: 0;
+            pointer-events: none;
+            animation: coverGlow 4.8s cubic-bezier(.45,.05,.55,.95) infinite;
+            animation-play-state: paused;
+            will-change: transform, opacity;
+        }
+
+        body.playing #coverMove,
+        body.playing #coverMove::before {
+            animation-play-state: running;
         }
 
         @keyframes coverDrift {
-            0% {
-                transform: translate3d(0,0,0)
+            0%, 100% {
+                transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
             }
+            18% {
+                transform: translate3d(14px, -16px, 0) rotate(2.2deg) scale(1.03);
+            }
+            36% {
+                transform: translate3d(-11px, -12px, 0) rotate(-1.8deg) scale(0.985);
+            }
+            54% {
+                transform: translate3d(-16px, 14px, 0) rotate(-2.5deg) scale(1.02);
+            }
+            72% {
+                transform: translate3d(12px, 13px, 0) rotate(2deg) scale(1.015);
+            }
+            88% {
+                transform: translate3d(-6px, 7px, 0) rotate(-0.9deg) scale(0.99);
+            }
+        }
 
+        @keyframes coverGlow {
+            0%, 100% {
+                transform: translate3d(0, 0, 0) scale(1);
+                opacity: .42;
+            }
             25% {
-                transform: translate3d(4px,-6px,0)
+                transform: translate3d(-13px, 15px, 0) scale(1.09);
+                opacity: .62;
             }
-
             50% {
-                transform: translate3d(-3px,-2px,0)
+                transform: translate3d(14px, 10px, 0) scale(0.96);
+                opacity: .46;
             }
-
             75% {
-                transform: translate3d(-5px,5px,0)
-            }
-
-            100% {
-                transform: translate3d(0,0,0)
+                transform: translate3d(-9px, -13px, 0) scale(1.07);
+                opacity: .58;
             }
         }
 
         #cover {
+            position: relative;
+            z-index: 1;
             width: min(66vw,40vh,21rem);
             aspect-ratio: 1;
             border-radius: 1.4rem;
@@ -708,12 +749,6 @@
         @media(max-height:700px) {
             #cover {
                 width: min(62vw,36vh,18rem)
-            }
-        }
-
-        @media(prefers-reduced-motion:reduce) {
-            #coverMove {
-                animation: none
             }
         }
 
@@ -1584,7 +1619,6 @@
                     flex: none
                 }
 
-        /* Экран текста песни */
         #mLyrics {
             background: rgba(0,0,0,.55);
             z-index: 25;
@@ -3369,7 +3403,6 @@
                         ws[j].end = Math.max(ws[j].start, nextW);
                     }
                 } else {
-                    // Умная пословная разметка по слогам/пунктуации привязанная к границам строки и аудио
                     const smart = buildSmartWords(lines[i], lines[i].time, nextStart, totalDur);
                     if (smart) {
                         lines[i].words = smart;
