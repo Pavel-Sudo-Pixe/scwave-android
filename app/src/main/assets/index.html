@@ -718,13 +718,69 @@
         }
 
         #dock {
+            position: relative;
             flex: none;
             width: 100%;
             display: grid;
             gap: .75rem;
-            padding: 1rem 1.1rem .9rem;
+            padding: 1.5rem 1.1rem .9rem;
             border-radius: 1.7rem;
             touch-action: pan-x;
+        }
+
+        /* Стрелка-подсказка по центру верхнего края дока */
+        .lyrics-handle {
+            position: absolute;
+            top: .18rem;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 3rem;
+            height: 1.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255,255,255,.78);
+            z-index: 4;
+            cursor: pointer;
+            touch-action: none;
+            user-select: none;
+            transition: color .2s, transform .2s, opacity .2s;
+        }
+
+        [data-theme=light] .lyrics-handle {
+            color: rgba(23,23,43,.65);
+        }
+
+        .lyrics-handle svg {
+            width: 1.25rem;
+            height: 1.25rem;
+            display: block;
+            filter: drop-shadow(0 1px 3px rgba(0,0,0,.35));
+            animation: handleFloat 2.6s ease-in-out infinite;
+            will-change: transform, opacity;
+            pointer-events: none;
+        }
+
+        .lyrics-handle:active {
+            transform: translateX(-50%) scale(.9);
+            color: var(--tx);
+        }
+
+        @keyframes handleFloat {
+            0%,100% {
+                transform: translateY(0);
+                opacity: .72;
+            }
+            50% {
+                transform: translateY(-2px);
+                opacity: 1;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .lyrics-handle svg {
+                animation: none;
+            }
         }
 
         .d-top {
@@ -810,6 +866,13 @@
             align-items: center;
             justify-content: space-between;
             padding: 0 .1rem
+        }
+
+        .cb-spacer {
+            width: 2.8rem;
+            height: 2.8rem;
+            flex: none;
+            pointer-events: none;
         }
 
         .cb {
@@ -1531,7 +1594,7 @@
             transition: opacity .2s ease;
         }
 
-            #mLyrics.open {
+            #mLyrics.open, #mLyrics.dragging {
                 opacity: 1;
                 pointer-events: auto;
             }
@@ -1720,6 +1783,11 @@
         <div id="player" hidden>
             <div id="stage"><div id="coverMove"><div id="cover"></div></div></div>
             <div id="dock" class="glass">
+                <div id="lyricsHandle" class="lyrics-handle" role="button" aria-label="Открыть текст песни">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6.5 15.5L12 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
                 <div class="d-top">
                     <div class="d-info">
                         <div id="title"></div>
@@ -1733,7 +1801,7 @@
                     <span class="time" id="tTot">0:00</span>
                 </div>
                 <div id="controls">
-                    <button id="bLyrics" class="cb flat" title="Текст песни"></button>
+                    <div class="cb-spacer" aria-hidden="true"></div>
                     <button id="bPrev" class="cb flat" title="Назад"></button>
                     <button id="bPlay" class="cb" title="Играть/Пауза"></button>
                     <button id="bNext" class="cb flat" title="Дальше"></button>
@@ -1978,7 +2046,6 @@
             close: '<svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
             vol: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>',
             mute: '<svg viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73 4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>',
-            lyrics: '<svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>',
             ext: '<svg viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>'
         };
         const ic = n => ICONS[n] || '';
@@ -2592,7 +2659,10 @@
                 $('#bPlay').innerHTML = ic('pause');
                 setVizCapture(true);
                 syncMedia();
-                if (LYRICS_OPEN) syncLyricsNow(true);
+                if (LYRICS_OPEN) {
+                    syncLyricsNow(true);
+                    startLyricsSync();
+                }
             });
 
             WIDGET.bind(ev.PAUSE, () => {
@@ -2680,6 +2750,7 @@
 
         function nextTrack() {
             stopLyricsSync();
+            LYRICS_FETCHED_ID = null;
             if (IDX + 1 < QUEUE.length) {
                 IDX++;
                 updateNow();
@@ -2694,6 +2765,7 @@
 
         function prevTrack() {
             stopLyricsSync();
+            LYRICS_FETCHED_ID = null;
             if (IDX > 0) {
                 IDX--;
                 updateNow();
@@ -2782,6 +2854,7 @@
                 found.sort(() => Math.random() - .5);
                 QUEUE = found.slice(0, WAVE_SIZE);
                 IDX = 0;
+                LYRICS_FETCHED_ID = null;
                 updateQueue();
                 $('#heroNote').textContent = `Готово: ${QUEUE.length} треков`;
                 await playCurrent();
@@ -2942,6 +3015,7 @@
                             QUEUE.splice(insertAt, 0, track);
                             IDX = insertAt;
                         }
+                        LYRICS_FETCHED_ID = null;
                         updateQueue();
                         closeSearch();
                         schedulePlay();
@@ -3051,25 +3125,25 @@
         let LYRICS_OPEN = false;
         let LYRICS_HAS_WORDS = false;
         let LYRICS_FETCH_SEQ = 0;
+        let LYRICS_FETCHED_ID = null;
         let LAST_ACTIVE_LINE = -2;
         let LAST_ACTIVE_WORD = -2;
         let USER_SCROLLED_AT = 0;
+        let LAST_DOCK_DRAG_AT = 0;
 
         const nowMs = () => performance.now();
 
         function openLyricsSheet(pushHistory = true) {
-            if (LYRICS_OPEN) return;
             const modal = $('#mLyrics');
             const sheet = $('#lyricsSheet');
             modal.hidden = false;
+            modal.classList.remove('dragging');
             sheet.classList.remove('dragging');
             sheet.style.transform = '';
-            requestAnimationFrame(() => {
-                modal.classList.add('open');
-            });
+            requestAnimationFrame(() => modal.classList.add('open'));
             LYRICS_OPEN = true;
 
-            if (pushHistory) {
+            if (pushHistory && !(history.state && history.state.scwLyrics)) {
                 try {
                     history.pushState({ scwLyrics: true }, '');
                 } catch (e) {}
@@ -3077,12 +3151,14 @@
         }
 
         function closeLyricsSheet(fromHistory = false) {
-            if (!LYRICS_OPEN) return;
             const modal = $('#mLyrics');
             const sheet = $('#lyricsSheet');
-            modal.classList.remove('open');
+            if (!modal || !sheet) return;
+
+            modal.classList.remove('open', 'dragging');
             sheet.classList.remove('dragging');
             sheet.style.transform = '';
+            const wasOpen = LYRICS_OPEN;
             LYRICS_OPEN = false;
             stopLyricsSync();
 
@@ -3090,12 +3166,25 @@
                 if (!LYRICS_OPEN) modal.hidden = true;
             }, 330);
 
-            if (!fromHistory && history.state && history.state.scwLyrics) {
+            if (!fromHistory && wasOpen && history.state && history.state.scwLyrics) {
                 try { history.back(); } catch (e) {}
             }
         }
 
-        window.__closeLyrics = () => closeLyricsSheet(false);
+        function openLyricsForCurrent() {
+            const t = QUEUE[IDX];
+            if (!t) {
+                toast('Нет активного трека', true);
+                return;
+            }
+            openLyricsSheet(true);
+            if (LYRICS_FETCHED_ID !== t.id) {
+                fetchAndShowLyrics(true);
+            } else {
+                syncLyricsNow(true);
+                if (PLAYING) startLyricsSync();
+            }
+        }
 
         window.addEventListener('popstate', () => {
             if (LYRICS_OPEN) closeLyricsSheet(true);
@@ -3130,13 +3219,11 @@
 
                 let data = null;
 
-                // 1. Точный get с длительностью
                 try {
                     const r = await fetch(`https://lrclib.net/api/get?${baseParams.toString()}`);
                     if (r.ok) data = await r.json();
                 } catch (e) {}
 
-                // 2. Поиск, если get не нашёл
                 if (!data) {
                     const q = `${t.title || ''} ${t.artist || ''}`.trim();
                     const searchParams = new URLSearchParams({ q });
@@ -3153,6 +3240,8 @@
                 if (seq !== LYRICS_FETCH_SEQ) return;
 
                 if (!data) throw new Error('Текст не найден');
+
+                LYRICS_FETCHED_ID = t.id;
 
                 const synced = (data.syncedLyrics || '').trim();
                 const plain = (data.plainLyrics || '').trim();
@@ -3197,9 +3286,6 @@
             return min * 60 + sec + parseInt(frac, 10) / 1000;
         }
 
-        // Парсер enhanced LRC:
-        // [mm:ss.xx]<mm:ss.xx>слово <mm:ss.xx>слово
-        // Поддерживает [offset:ms] и несколько тегов времени у строки.
         function parseLRC(text, totalDur = 0, synced = true) {
             if (!text) return [];
             const rawLines = String(text).replace(/\r/g, '').split('\n');
@@ -3225,7 +3311,6 @@
                 const line = raw.trim();
                 if (!line || /^\[(ar|ti|al|by|re|ve|length|offset):/i.test(line)) continue;
 
-                // Собираем все стартовые [mm:ss.xx] у строки (мультитеги)
                 const times = [];
                 let rest = line;
                 let m;
@@ -3241,7 +3326,6 @@
                 rest = rest.trim();
                 if (!rest) continue;
 
-                // Ищем пословные теги <mm:ss.xx>
                 const wordMatches = [...rest.matchAll(wordTagRe)];
                 let words = null;
                 let textOnly = rest.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -3269,7 +3353,6 @@
                     let lineWords = null;
                     if (words) {
                         lineWords = words.map(w => ({ ...w }));
-                        // Если первый тег слова меньше старта строки — выравниваем
                         if (lineWords.length && lineWords[0].start < t0 && t0 > 0) {
                             const shift = t0 - lineWords[0].start;
                             lineWords.forEach(w => { w.start += shift; });
@@ -3300,7 +3383,6 @@
                         const nextW = ws[j + 1] ? ws[j + 1].start : lineEnd;
                         ws[j].end = Math.max(ws[j].start, nextW);
                     }
-                    // Если последний тег слова выходит за строку — ограничиваем концом строки
                     const lastW = ws[ws.length - 1];
                     if (lastW.start > lineEnd) {
                         const dur = Math.max(0.15, (lineEnd - ws[0].start) / ws.length);
@@ -3326,7 +3408,6 @@
                 return;
             }
 
-            // Честное предупреждение, если нет word-level таймкодов
             if (!LYRICS_HAS_WORDS) {
                 const note = E('div', 'lyrics-note');
                 note.textContent = 'В источнике только построчные таймкоды (обычный LRC). Пословная подсветка не имитируется делением строки: для неё нужны word-level таймкоды (enhanced LRC с тегами <mm:ss.xx> перед словами или транскрипция).';
@@ -3348,7 +3429,6 @@
                     div.textContent = line.text;
                 }
 
-                // По тапу на строку — перемотка к её началу (если есть таймкод)
                 div.addEventListener('click', () => {
                     if (line.time == null || !WIDGET) return;
                     const t = QUEUE[IDX];
@@ -3362,7 +3442,6 @@
                 container.appendChild(div);
             });
 
-            // Пользовательский скролл — временно не дёргаем автопрокруткой
             container.ontouchstart = () => {
                 USER_SCROLLED_AT = nowMs();
             };
@@ -3435,7 +3514,6 @@
 
         function updateLyricsAtTime(time, forceScroll = false) {
             if (!LYRICS_DATA.length) return;
-
             if (LYRICS_DATA[0].time == null) return;
 
             const activeLineIdx = findActiveLine(time);
@@ -3471,7 +3549,6 @@
             const line = LYRICS_DATA[activeLineIdx];
             if (!line.words || !line.words.length) return;
 
-            // Находим активное слово строго по таймкодам start/end
             let wi = -1;
             for (let j = 0; j < line.words.length; j++) {
                 const w = line.words[j];
@@ -3480,7 +3557,6 @@
                     break;
                 }
                 if (time < w.start) {
-                    // До первого слова — подсвечиваем его как будущее/первое
                     if (j === 0) wi = 0;
                     break;
                 }
@@ -3508,18 +3584,17 @@
             const modal = $('#mLyrics');
             const sheet = $('#lyricsSheet');
             const container = $('#lyricsContainer');
+            const handle = $('#lyricsHandle');
 
             if (!dock || !modal || !sheet || !container) return;
 
             let dockDrag = null;
             let sheetDrag = null;
 
-            // Свайп ВВЕРХ из верхней области дока (заголовок/исполнитель, как на скриншоте 1)
             dock.addEventListener('touchstart', e => {
                 if (e.touches.length !== 1 || LYRICS_OPEN) return;
 
                 const target = e.target;
-                // Игнорируем интерактивные элементы управления плеером
                 if (target && target.closest && target.closest('button, a, input, .row, #controls, .vol, .d-top a')) {
                     return;
                 }
@@ -3528,9 +3603,8 @@
                 const y = e.touches[0].clientY;
                 const x = e.touches[0].clientX;
 
-                // Область старта: верхняя часть дока / блок с названием трека
-                const inTopZone = (y - rect.top <= Math.min(115, rect.height * 0.42)) ||
-                    !!(target.closest && target.closest('.d-info'));
+                const inTopZone = (y - rect.top <= Math.min(125, rect.height * 0.45)) ||
+                    !!(target.closest && (target.closest('.d-info') || target.closest('#lyricsHandle')));
 
                 if (!inTopZone) return;
 
@@ -3559,7 +3633,6 @@
                     if (Math.abs(dy) > Math.abs(dx) * 1.15) {
                         dockDrag.axis = 'y';
                     } else {
-                        // Горизонтальный жест — отменяем, не мешаем слайдерам/плееру
                         dockDrag = null;
                         return;
                     }
@@ -3571,18 +3644,24 @@
 
                         if (!dockDrag.dragging) {
                             dockDrag.dragging = true;
+                            LAST_DOCK_DRAG_AT = nowMs();
                             modal.hidden = false;
+                            modal.classList.add('dragging');
                             sheet.classList.add('dragging');
                             modal.style.opacity = '1';
                             modal.style.pointerEvents = 'auto';
                             LYRICS_OPEN = true;
+
+                            const t = QUEUE[IDX];
+                            if (t && LYRICS_FETCHED_ID !== t.id) {
+                                fetchAndShowLyrics(true);
+                            }
                         }
 
                         const h = window.innerHeight || 800;
                         const translateY = Math.max(0, h + dy);
                         sheet.style.transform = `translate3d(0, ${translateY}px, 0)`;
                     } else {
-                        // Тянут вниз — не открываем
                         e.preventDefault();
                     }
                 }
@@ -3593,6 +3672,7 @@
 
                 const d = dockDrag;
                 dockDrag = null;
+                LAST_DOCK_DRAG_AT = nowMs();
 
                 if (!d.dragging) return;
 
@@ -3600,7 +3680,7 @@
                 const endY = touch ? touch.clientY : d.y;
                 const dy = endY - d.y;
                 const dt = Math.max(1, nowMs() - d.t);
-                const vy = dy / dt; // px/ms, отрицательная при свайпе вверх
+                const vy = dy / dt;
 
                 sheet.classList.remove('dragging');
                 sheet.style.transform = '';
@@ -3611,13 +3691,22 @@
                 const shouldOpen = dy < -Math.min(90, h * 0.12) || vy < -0.35;
 
                 if (shouldOpen) {
-                    // Уже LYRICS_OPEN = true с момента начала drag
+                    modal.classList.remove('dragging');
                     modal.classList.add('open');
-                    try { history.pushState({ scwLyrics: true }, ''); } catch (err) {}
-                    fetchAndShowLyrics(true);
+                    if (!(history.state && history.state.scwLyrics)) {
+                        try { history.pushState({ scwLyrics: true }, ''); } catch (err) {}
+                    }
+                    const t = QUEUE[IDX];
+                    if (t && LYRICS_FETCHED_ID !== t.id) {
+                        fetchAndShowLyrics(true);
+                    } else {
+                        syncLyricsNow(true);
+                        if (PLAYING) startLyricsSync();
+                    }
                 } else {
                     LYRICS_OPEN = false;
-                    modal.classList.remove('open');
+                    modal.classList.remove('open', 'dragging');
+                    stopLyricsSync();
                     setTimeout(() => {
                         if (!LYRICS_OPEN) modal.hidden = true;
                     }, 330);
@@ -3627,7 +3716,14 @@
             dock.addEventListener('touchend', endDockDrag, { passive: true });
             dock.addEventListener('touchcancel', endDockDrag, { passive: true });
 
-            // Свайп ВНИЗ по шторке текста для закрытия (когда список в самом верху)
+            if (handle) {
+                handle.addEventListener('click', e => {
+                    e.preventDefault();
+                    if (nowMs() - LAST_DOCK_DRAG_AT < 400) return;
+                    openLyricsForCurrent();
+                });
+            }
+
             sheet.addEventListener('touchstart', e => {
                 if (!LYRICS_OPEN || e.touches.length !== 1) return;
                 if (e.target.closest && e.target.closest('button')) return;
@@ -3692,7 +3788,6 @@
             sheet.addEventListener('touchend', endSheetDrag, { passive: true });
             sheet.addEventListener('touchcancel', endSheetDrag, { passive: true });
 
-            // Клик по фону вокруг шторки (на всякий случай)
             modal.addEventListener('click', e => {
                 if (e.target === modal) closeLyricsSheet(false);
             });
@@ -3709,7 +3804,6 @@
             $('#bNext').innerHTML = ic('next');
             $('#bMute').innerHTML = ic('vol');
             $('#bLike').innerHTML = ic('heart');
-            $('#bLyrics').innerHTML = ic('lyrics');
             $('#bLyricsClose').innerHTML = ic('close');
             $('#scLink').innerHTML = ic('ext');
             $('.o-play').innerHTML = ic('play');
@@ -3870,10 +3964,6 @@
             $('#bLogout').onclick = doLogout;
             $('#bUser').onclick = connectByProfile;
 
-            $('#bLyrics').onclick = () => {
-                if (LYRICS_OPEN) closeLyricsSheet(false);
-                else fetchAndShowLyrics(false);
-            };
             $('#bLyricsClose').onclick = () => closeLyricsSheet(false);
 
             bindLyricsGestures();
