@@ -26,6 +26,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
+import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity(), BridgeHost {
 
@@ -33,6 +34,7 @@ class MainActivity : AppCompatActivity(), BridgeHost {
     private lateinit var bridge: Bridge
     private lateinit var audioViz: AudioViz
     private var loginMode = false
+    private var lastUpdateCheck = 0L
 
     @Volatile private var insetPx = intArrayOf(0, 0, 0, 0)
 
@@ -40,7 +42,7 @@ class MainActivity : AppCompatActivity(), BridgeHost {
 
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/assets/", WebUpdater.OtaHandler(this))
             .build()
     }
 
@@ -48,6 +50,8 @@ class MainActivity : AppCompatActivity(), BridgeHost {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WebUpdater.resetIfAppUpdated(this)
+
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
@@ -196,6 +200,32 @@ class MainActivity : AppCompatActivity(), BridgeHost {
         })
 
         web.loadUrl(appUrl)
+        checkForUpdate()
+    }
+
+    /** Фоновая проверка новой версии интерфейса. Не чаще раза в 30 секунд */
+    private fun checkForUpdate() {
+        val now = System.currentTimeMillis()
+        if (now - lastUpdateCheck < 30_000) return
+        lastUpdateCheck = now
+        thread(name = "web-update", isDaemon = true) {
+            if (!WebUpdater.check(applicationContext)) return@thread
+            runOnUiThread {
+                if (isFinishing || isDestroyed || loginMode) return@runOnUiThread
+                // Перезагружаем сразу только если музыка не играет, чтобы не прерывать звук
+                web.evaluateJavascript("(typeof PLAYING!=='undefined')?String(PLAYING):'false'") { res ->
+                    val playing = res?.contains("true") == true
+                    if (!playing) {
+                        web.loadUrl(appUrl)
+                    } else {
+                        web.evaluateJavascript(
+                            "typeof toast==='function'&&toast('Доступно обновление интерфейса, оно применится при следующем запуске')",
+                            null
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private fun requestNeededPermissions() {
@@ -293,6 +323,7 @@ class MainActivity : AppCompatActivity(), BridgeHost {
         super.onResume()
         audioViz.setForeground(true)
         pushInsets()
+        checkForUpdate()
     }
 
     override fun onPause() {
